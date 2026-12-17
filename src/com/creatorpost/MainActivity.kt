@@ -28,12 +28,30 @@ class MainActivity : Activity() {
         private const val REQ_PERM = 10
     }
 
+    private sealed class Row {
+        data class Header(val name: String, val count: Int) : Row()
+        data class Video(val item: VideoItem) : Row()
+    }
+
+    private val CATEGORIES = linkedMapOf(
+        "Dance" to listOf("dance", "choreo", "move"),
+        "Food" to listOf("food", "cook", "recipe", "eat", "meal", "coffee", "pizza"),
+        "Travel" to listOf("travel", "trip", "beach", "city", "sunset", "sea", "sky", "road", "sun"),
+        "Music" to listOf("music", "song", "beat", "sing", "audio"),
+        "Pets" to listOf("cat", "dog", "pet", "puppy", "kitten"),
+        "Fitness" to listOf("gym", "workout", "fit", "run", "sport"),
+        "Comedy" to listOf("funny", "comedy", "joke", "meme", "lol"),
+        "Art" to listOf("art", "draw", "paint", "edit"),
+        "Vlog" to listOf("vlog", "day", "life", "story", "clip")
+    )
+
     private val videos = mutableListOf<VideoItem>()
     private val all = mutableListOf<VideoItem>()
+    private val rows = mutableListOf<Row>()
     private var titles = org.json.JSONObject()
     private var query = ""
     private var sortMode = 0
-    private lateinit var adapter: ArrayAdapter<VideoItem>
+    private lateinit var adapter: ArrayAdapter<Row>
     private lateinit var emptyView: TextView
 
     private val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
@@ -49,34 +67,60 @@ class MainActivity : Activity() {
         val list = findViewById<ListView>(R.id.video_list)
         emptyView = findViewById(R.id.empty_view)
 
-        adapter = object : ArrayAdapter<VideoItem>(this, 0, videos) {
-            override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
-                val row = convertView
-                    ?: LayoutInflater.from(this@MainActivity)
-                        .inflate(R.layout.item_video, parent, false)
-                val v = getItem(position)
-                val gen = if (v != null) titles.optString(v.uri.toString(), "") else ""
-                row.findViewById<TextView>(R.id.video_name).text =
-                    if (gen.isNotEmpty()) gen else v?.name
-                val base = if (v != null) {
-                    v.durationLabel() +
-                        (if (v.sizeLabel().isNotEmpty()) "  \u00b7  " + v.sizeLabel() else "")
-                } else ""
-                row.findViewById<TextView>(R.id.video_meta).text =
-                    if (gen.isNotEmpty() && v != null) v.name + "  \u00b7  " + base else base
-                if (v != null) ThumbLoader.load(this@MainActivity, v.uri, row.findViewById(R.id.thumb))
-                return row
-            }
+        adapter = object : ArrayAdapter<Row>(this, 0, rows) {
+            override fun getViewTypeCount() = 2
+
+            override fun getItemViewType(position: Int) =
+                if (rows[position] is Row.Header) 0 else 1
+
+            override fun getView(position: Int, convertView: View?, parent: ViewGroup): View =
+                when (val r = rows[position]) {
+                    is Row.Header -> {
+                        val v = convertView ?: LayoutInflater.from(this@MainActivity)
+                            .inflate(R.layout.item_header, parent, false)
+                        v.findViewById<TextView>(R.id.header_text).text =
+                            "${r.name}  \u00b7  ${r.count}"
+                        v
+                    }
+                    is Row.Video -> {
+                        val row = convertView ?: LayoutInflater.from(this@MainActivity)
+                            .inflate(R.layout.item_video, parent, false)
+                        val v = r.item
+                        val gen = titles.optString(v.uri.toString(), "")
+                        row.findViewById<TextView>(R.id.video_name).text =
+                            if (gen.isNotEmpty()) gen else v.name
+                        val base = v.durationLabel() +
+                            (if (v.sizeLabel().isNotEmpty()) "  \u00b7  " + v.sizeLabel() else "")
+                        row.findViewById<TextView>(R.id.video_meta).text =
+                            if (gen.isNotEmpty()) v.name + "  \u00b7  " + base else base
+                        ThumbLoader.load(this@MainActivity, v.uri, row.findViewById(R.id.thumb))
+                        row
+                    }
+                }
         }
         list.adapter = adapter
-        list.setOnItemClickListener { _, _, position, _ -> openComposer(videos[position]) }
+        list.setOnItemClickListener { _, _, position, _ ->
+            val r = rows[position]
+            if (r is Row.Video) openComposer(r.item)
+        }
         list.setOnItemLongClickListener { _, _, position, _ ->
-            showVideoActions(videos[position])
+            val r = rows[position]
+            if (r is Row.Video) showVideoActions(r.item)
             true
         }
 
         findViewById<View>(R.id.btn_settings).setOnClickListener {
             startActivity(Intent(this, SettingsActivity::class.java))
+        }
+
+        findViewById<View>(R.id.btn_more).setOnClickListener {
+            AlertDialog.Builder(this)
+                .setItems(
+                    arrayOf(getString(R.string.title_all), getString(R.string.clear_titles))
+                ) { _, which ->
+                    if (which == 0) titleAllVideos() else clearAllTitles()
+                }
+                .show()
         }
 
         findViewById<View>(R.id.btn_stats).setOnClickListener {
@@ -224,8 +268,25 @@ class MainActivity : Activity() {
                 else -> filtered.sortedByDescending { it.dateModified }
             }
         )
+
+        rows.clear()
+        val grouped = videos.groupBy { categoryOf(it) }
+        for (cat in CATEGORIES.keys + "Other") {
+            val vs = grouped[cat] ?: continue
+            rows.add(Row.Header(cat, vs.size))
+            vs.forEach { rows.add(Row.Video(it)) }
+        }
+
         adapter.notifyDataSetChanged()
         emptyView.visibility = if (videos.isEmpty()) View.VISIBLE else View.GONE
+    }
+
+    private fun categoryOf(v: VideoItem): String {
+        val hay = (titles.optString(v.uri.toString(), "") + " " + v.name).lowercase()
+        for ((cat, keys) in CATEGORIES) {
+            if (keys.any { hay.contains(it) }) return cat
+        }
+        return "Other"
     }
 
     private fun openComposer(v: VideoItem) {
@@ -236,6 +297,40 @@ class MainActivity : Activity() {
                 putExtra("duration", v.durationMs)
             }
         )
+    }
+
+    private fun titleAllVideos() {
+        Thread {
+            val snapshot = all.toList()
+            val map = org.json.JSONObject()
+            val keys = titles.keys()
+            while (keys.hasNext()) {
+                val k = keys.next()
+                map.put(k, titles.optString(k))
+            }
+            for (v in snapshot) {
+                try {
+                    map.put(v.uri.toString(), CaptionGenerator.title(v.name))
+                } catch (e: Exception) {
+                }
+            }
+            getSharedPreferences("creatorpost", MODE_PRIVATE).edit()
+                .putString("video_titles", map.toString()).apply()
+            runOnUiThread {
+                titles = map
+                applyFilter()
+                Toast.makeText(
+                    this, getString(R.string.titles_done, snapshot.size), Toast.LENGTH_SHORT
+                ).show()
+            }
+        }.start()
+    }
+
+    private fun clearAllTitles() {
+        titles = org.json.JSONObject()
+        getSharedPreferences("creatorpost", MODE_PRIVATE).edit()
+            .putString("video_titles", titles.toString()).apply()
+        applyFilter()
     }
 
     private fun showVideoActions(v: VideoItem) {

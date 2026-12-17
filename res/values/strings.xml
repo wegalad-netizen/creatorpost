@@ -67,6 +67,9 @@
     <string name="set_title">Set title</string>
     <string name="copy_filename">Copy file name</string>
     <string name="open_on_tiktok">Open on TikTok</string>
+    <string name="title_all">Title all videos</string>
+    <string name="clear_titles">Clear all titles</string>
+    <string name="titles_done">Titles updated for %1$d videos.</string>
 
     <string name="update_title">Update %s available</string>
     <string name="update_message">A newer version is on GitHub (%s). Download and install it now?</string>
