@@ -1,20 +1,24 @@
 #!/usr/bin/env bash
 # Builds CreatorPost.apk without Gradle:
-#   aapt2 -> javac -> d8 -> package -> zipalign -> apksigner
+#   aapt2 -> kotlinc -> javac (R class) -> d8 -> package -> zipalign -> apksigner
 set -euo pipefail
 
 PROJ="$(cd "$(dirname "$0")" && pwd)"
 SDK="${SDK:-/tmp/opencode}"
 ANDROID_JAR="$SDK/sdk-platform/android-34/android.jar"
 D8="$SDK/sdk-bt37/android-37.0/lib/d8.jar"
+KOTLINC="$SDK/kotlinc/bin/kotlinc"
+STDLIB="$SDK/kotlinc/lib/kotlin-stdlib.jar"
 BUILD="$PROJ/build"
 OUT="$PROJ/CreatorPost.apk"
 
 [ -f "$ANDROID_JAR" ] || { echo "missing $ANDROID_JAR"; exit 1; }
 [ -f "$D8" ] || { echo "missing $D8"; exit 1; }
+[ -x "$KOTLINC" ] || { echo "missing $KOTLINC"; exit 1; }
+[ -f "$STDLIB" ] || { echo "missing $STDLIB"; exit 1; }
 
 rm -rf "$BUILD"
-mkdir -p "$BUILD/gen" "$BUILD/classes" "$BUILD/dex"
+mkdir -p "$BUILD/gen" "$BUILD/classes" "$BUILD/rclasses" "$BUILD/dex"
 
 echo "==> aapt2 compile"
 aapt2 compile --dir "$PROJ/res" -o "$BUILD/res.zip"
@@ -26,17 +30,23 @@ aapt2 link -o "$BUILD/base.apk" \
     --java "$BUILD/gen" \
     --min-sdk-version 26 \
     --target-sdk-version 34 \
-    --version-code 3 \
-    --version-name "2.1" \
+    --version-code 4 \
+    --version-name "3.0" \
     "$BUILD/res.zip"
 
-echo "==> javac"
-javac --release 8 -Xlint:-options -cp "$ANDROID_JAR" -d "$BUILD/classes" \
-    $(find "$PROJ/src" "$BUILD/gen" -name '*.java')
+echo "==> kotlinc"
+"$KOTLINC" -classpath "$ANDROID_JAR" -d "$BUILD/classes" -nowarn \
+    $(find "$PROJ/src" -name '*.kt') "$BUILD/gen/com/creatorpost/R.java"
+
+echo "==> javac (R)"
+javac --release 8 -Xlint:-options -cp "$ANDROID_JAR:$BUILD/classes" \
+    -d "$BUILD/rclasses" "$BUILD/gen/com/creatorpost/R.java"
 
 echo "==> d8"
 java -cp "$D8" com.android.tools.r8.D8 --release --min-api 26 --lib "$ANDROID_JAR" \
-    --output "$BUILD/dex" $(find "$BUILD/classes" -name '*.class')
+    --output "$BUILD/dex" \
+    $(find "$BUILD/classes" "$BUILD/rclasses" -name '*.class') \
+    "$STDLIB"
 
 echo "==> package classes.dex"
 cp "$BUILD/base.apk" "$BUILD/unsigned.apk"
