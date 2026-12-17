@@ -69,6 +69,7 @@ class StatsActivity : Activity() {
 
     private var avatarUrl: String? = null
     private var lastSummary = ""
+    private lateinit var chartBox: android.widget.FrameLayout
 
     private fun prefs() = getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
@@ -94,6 +95,7 @@ class StatsActivity : Activity() {
         deltaView = findViewById(R.id.delta_text)
         bioView = findViewById(R.id.bio_text)
         videosView = findViewById(R.id.videos_text)
+        chartBox = findViewById(R.id.chart_box)
         avatarView.clipToOutline = true
 
         handleInput.setText(
@@ -286,6 +288,35 @@ class StatsActivity : Activity() {
 
         avatarUrl = l.avatar
         loadAvatar()
+
+        val hist = followerHistory(l.handle)
+        if (hist.size >= 2) {
+            chartBox.visibility = View.VISIBLE
+            chartBox.removeAllViews()
+            val chart = LineChartView(this)
+            chart.setValues(hist)
+            chartBox.addView(
+                chart,
+                android.widget.FrameLayout.LayoutParams(
+                    android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+                    android.widget.FrameLayout.LayoutParams.MATCH_PARENT
+                )
+            )
+        } else {
+            chartBox.visibility = View.GONE
+        }
+    }
+
+    private fun followerHistory(handle: String): List<Long> {
+        val out = mutableListOf<Long>()
+        try {
+            val arr = org.json.JSONArray(
+                prefs().getString("snap_hist_" + handle.lowercase(), "[]")
+            )
+            for (i in 0 until arr.length()) out.add(arr.getJSONObject(i).optLong("f"))
+        } catch (e: Exception) {
+        }
+        return out
     }
 
     private fun compact(n: Long): String = when {
@@ -378,6 +409,17 @@ class StatsActivity : Activity() {
             JSONObject().put("f", followers).put("l", likes).put("v", vidCount)
                 .put("t", System.currentTimeMillis()).toString()
         ).apply()
+
+        // keep a history for the chart
+        try {
+            val hkey = "snap_hist_" + handle.lowercase()
+            val hist = org.json.JSONArray(p.getString(hkey, "[]"))
+            hist.put(JSONObject().put("f", followers).put("t", System.currentTimeMillis()))
+            while (hist.length() > 30) hist.remove(0)
+            p.edit().putString(hkey, hist.toString()).apply()
+        } catch (e: Exception) {
+        }
+
         if (old == null) return null
         val o = JSONObject(old)
         val whenStr = java.text.DateFormat.getDateInstance().format(java.util.Date(o.optLong("t")))

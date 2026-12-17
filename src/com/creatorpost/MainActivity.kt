@@ -158,6 +158,7 @@ class MainActivity : Activity() {
             AlertDialog.Builder(this)
                 .setItems(
                     arrayOf(
+                        getString(R.string.ideas),
                         getString(R.string.best_time),
                         getString(R.string.import_menu),
                         getString(R.string.title_all),
@@ -165,10 +166,11 @@ class MainActivity : Activity() {
                     )
                 ) { _, which ->
                     when (which) {
-                        0 -> startActivity(Intent(this, TimingActivity::class.java))
-                        1 -> importFromUrl()
-                        2 -> titleAllVideos()
-                        3 -> clearAllTitles()
+                        0 -> startActivity(Intent(this, IdeasActivity::class.java))
+                        1 -> startActivity(Intent(this, TimingActivity::class.java))
+                        2 -> importFromUrl()
+                        3 -> titleAllVideos()
+                        4 -> clearAllTitles()
                     }
                 }
                 .show()

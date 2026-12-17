@@ -17,6 +17,10 @@
     <string name="video_summary">%1$d videos · %2$s</string>
     <string name="account_section">Your account</string>
     <string name="my_tiktok">Your TikTok</string>
+    <string name="ideas">Ideas</string>
+    <string name="new_idea">New idea</string>
+    <string name="idea_hint">What\'s the video about?</string>
+    <string name="no_ideas">No ideas yet. Tap ＋ to add one.</string>
     <string name="tags_hint">Hashtags (e.g. #fyp #viral)</string>
     <string name="auto_caption">✨ Auto caption &amp; hashtags</string>
     <string name="ai_key">🔑 AI key</string>
