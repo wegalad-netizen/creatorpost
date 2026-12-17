@@ -67,6 +67,7 @@ class ComposerActivity : Activity() {
         findViewById<View>(R.id.btn_auto).setOnClickListener { autoFill() }
         btnAuto = findViewById(R.id.btn_auto)
         findViewById<View>(R.id.btn_ai_key).setOnClickListener { askGeminiKey { runAi(it) } }
+        findViewById<View>(R.id.btn_save_draft).setOnClickListener { saveDraft() }
         findViewById<View>(R.id.btn_send).setOnClickListener { sendToTikTok() }
         findViewById<View>(R.id.btn_copy).setOnClickListener {
             val cm = getSystemService(android.content.ClipboardManager::class.java)
@@ -92,6 +93,23 @@ class ComposerActivity : Activity() {
     }
 
     private fun prefs() = getSharedPreferences(GeminiCaptions.PREFS, MODE_PRIVATE)
+
+    private fun currentEntry(): Store.Entry {
+        val e = Store.Entry()
+        e.title = titleInput.text.toString().trim()
+        e.caption = caption.text.toString().trim()
+        e.tags = tags.text.toString().trim()
+        e.videoName = videoName ?: ""
+        e.uri = videoUri ?: ""
+        e.time = System.currentTimeMillis()
+        return e
+    }
+
+    private fun saveDraft() {
+        Store(this).addDraft(currentEntry())
+        Toast.makeText(this, R.string.draft_saved, Toast.LENGTH_SHORT).show()
+        finish()
+    }
 
     private fun autoFill() {
         val key = prefs().getString(GeminiCaptions.KEY_GEMINI, null)
@@ -134,8 +152,7 @@ class ComposerActivity : Activity() {
     }
 
     /** Remembers the title for this video so the list can show it later. */
-    private fun saveCurrentTitle() {
-        val uriStr = videoUri ?: return
+    private fun saveCurrentTitle() {        val uriStr = videoUri ?: return
         val t = titleInput.text.toString().trim()
         if (t.isEmpty()) return
         val p = prefs()
@@ -213,6 +230,8 @@ class ComposerActivity : Activity() {
             .putString("last_tags", tags.text.toString().trim())
             .apply()
         saveCurrentTitle()
+
+        Store(this).addHistory(currentEntry())
 
         // TikTok's share screen imports the video but ignores captions sent by
         // other apps, so put the caption on the clipboard ready to paste.

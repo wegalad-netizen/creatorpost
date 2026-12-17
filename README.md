@@ -19,6 +19,12 @@ TikTok with a caption you draft first.
   EulerStream API to see followers, likes, video count and recent video
   performance - and the change since your last lookup. The API key is pasted
   in the app and stored only on the phone.
+- **Import from URL**: paste a link and it is handed to SnapVault
+  (`com.vidgrab.app`) which downloads the video; it then shows up in the list
+- **Library**: saved drafts and a history of sent videos with view logging
+- **Best time**: peak posting windows, "good time right now" indicator, a
+  reminder for the next good slot, your posting streak and which hours got
+  the most views
 - Auto-updates itself from the latest GitHub release of this repo
   (Settings → Check for updates, or automatically on launch)
 

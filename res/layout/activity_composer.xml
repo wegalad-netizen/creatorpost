@@ -172,6 +172,17 @@
                 android:textColor="@color/text"
                 android:textSize="16sp"
                 android:textStyle="bold" />
+
+            <Button
+                android:id="@+id/btn_save_draft"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:background="@drawable/bg_pill"
+                android:minHeight="0dp"
+                android:text="@string/save_draft"
+                android:textAllCaps="false"
+                android:textColor="@color/text_dim" />
         </LinearLayout>
     </ScrollView>
 </LinearLayout>

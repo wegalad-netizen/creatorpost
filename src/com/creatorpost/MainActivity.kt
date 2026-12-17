@@ -116,9 +116,19 @@ class MainActivity : Activity() {
         findViewById<View>(R.id.btn_more).setOnClickListener {
             AlertDialog.Builder(this)
                 .setItems(
-                    arrayOf(getString(R.string.title_all), getString(R.string.clear_titles))
+                    arrayOf(
+                        getString(R.string.best_time),
+                        getString(R.string.import_menu),
+                        getString(R.string.title_all),
+                        getString(R.string.clear_titles)
+                    )
                 ) { _, which ->
-                    if (which == 0) titleAllVideos() else clearAllTitles()
+                    when (which) {
+                        0 -> startActivity(Intent(this, TimingActivity::class.java))
+                        1 -> importFromUrl()
+                        2 -> titleAllVideos()
+                        3 -> clearAllTitles()
+                    }
                 }
                 .show()
         }
@@ -331,6 +341,49 @@ class MainActivity : Activity() {
         getSharedPreferences("creatorpost", MODE_PRIVATE).edit()
             .putString("video_titles", titles.toString()).apply()
         applyFilter()
+    }
+
+    private fun importFromUrl() {
+        val input = EditText(this)
+        input.setHint(R.string.url_hint)
+        input.inputType = android.text.InputType.TYPE_TEXT_VARIATION_URI
+        val note = TextView(this)
+        note.setText(R.string.import_note)
+        note.textSize = 12f
+        note.setTextColor(getColor(R.color.text_dim))
+        val box = android.widget.LinearLayout(this)
+        box.orientation = android.widget.LinearLayout.VERTICAL
+        val pad = (16 * resources.displayMetrics.density).toInt()
+        box.setPadding(pad, pad / 2, pad, 0)
+        box.addView(input)
+        box.addView(note)
+
+        AlertDialog.Builder(this)
+            .setTitle(R.string.import_url)
+            .setView(box)
+            .setPositiveButton(R.string.open_snapvault) { _, _ ->
+                sendToSnapVault(input.text.toString().trim())
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun sendToSnapVault(url: String) {
+        if (!url.startsWith("http://") && !url.startsWith("https://")) {
+            Toast.makeText(this, R.string.url_invalid, Toast.LENGTH_SHORT).show()
+            return
+        }
+        val send = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, url)
+            setPackage("com.vidgrab.app")
+        }
+        if (send.resolveActivity(packageManager) == null) {
+            Toast.makeText(this, R.string.snapvault_missing, Toast.LENGTH_LONG).show()
+            return
+        }
+        startActivity(send)
+        Toast.makeText(this, R.string.downloading_started, Toast.LENGTH_SHORT).show()
     }
 
     private fun showVideoActions(v: VideoItem) {
