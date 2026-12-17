@@ -17,7 +17,7 @@
     <string name="send_to_tiktok">Upload to TikTok</string>
     <string name="send_title">Upload to TikTok</string>
     <string name="no_tiktok">No app available to receive the video.</string>
-    <string name="caption_copied">Caption copied — paste it in TikTok's caption box.</string>
+    <string name="caption_copied">Caption copied — paste it in TikTok\'s caption box.</string>
 
     <string name="stats">📊 Stats</string>
     <string name="account_stats">Account stats</string>
