@@ -30,8 +30,8 @@ aapt2 link -o "$BUILD/base.apk" \
     --java "$BUILD/gen" \
     --min-sdk-version 26 \
     --target-sdk-version 34 \
-    --version-code 17 \
-    --version-name "5.3" \
+    --version-code 18 \
+    --version-name "5.4" \
     "$BUILD/res.zip"
 
 echo "==> kotlinc"

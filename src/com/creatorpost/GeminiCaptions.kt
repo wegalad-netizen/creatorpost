@@ -26,7 +26,9 @@ object GeminiCaptions {
         "You are a TikTok caption writer. Watch this video and reply with exactly three lines: " +
             "line 1 = a short title for the video (max 5 words, no hashtags, no emoji), " +
             "line 2 = ONE catchy caption (max 100 characters) with 1-2 fitting emoji, " +
-            "line 3 = 3-5 relevant hashtags. No explanations."
+            "line 3 = 3-5 hashtags that describe what is actually visible in the video " +
+            "(exactly one broad tag like #fyp plus niche tags matching the content; " +
+            "no generic spam like #viral or #trending). No explanations."
 
     data class Result(val title: String, val caption: String, val tags: String)
 
