@@ -64,6 +64,16 @@
                 android:textColor="@color/text"
                 android:textColorHint="@color/text_dim" />
 
+            <TextView
+                android:id="@+id/caption_counter"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="end"
+                android:paddingTop="2dp"
+                android:paddingEnd="4dp"
+                android:textColor="@color/text_dim"
+                android:textSize="12sp" />
+
             <EditText
                 android:id="@+id/tags_input"
                 android:layout_width="match_parent"
@@ -106,6 +116,21 @@
                     android:text="@string/auto_caption"
                     android:textAllCaps="false"
                     android:textColor="@color/cyan"
+                    android:textSize="14sp" />
+
+                <Button
+                    android:id="@+id/btn_copy"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:background="@drawable/bg_pill"
+                    android:minHeight="0dp"
+                    android:minWidth="0dp"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
+                    android:text="@string/copy"
+                    android:textAllCaps="false"
+                    android:textColor="@color/text_dim"
                     android:textSize="14sp" />
 
                 <Button

@@ -18,6 +18,14 @@
     <string name="send_title">Upload to TikTok</string>
     <string name="no_tiktok">No app available to receive the video.</string>
     <string name="caption_copied">Caption copied — paste it in TikTok\'s caption box.</string>
+    <string name="copy">Copy</string>
+    <string name="copied">Caption copied to clipboard.</string>
+    <string name="caption_counter">%1$d/2200</string>
+    <string name="search_hint">Search videos</string>
+    <string name="sort_newest">Newest</string>
+    <string name="sort_oldest">Oldest</string>
+    <string name="sort_largest">Largest</string>
+    <string name="since_last">Since last check (%1$s): %2$s followers, %3$s likes, %4$s videos</string>
 
     <string name="stats">📊 Stats</string>
     <string name="account_stats">Account stats</string>

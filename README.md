@@ -6,15 +6,19 @@ TikTok with a caption you draft first.
 ## What it does
 
 - Lists every video on the device (all storage volumes), newest first, with
-  thumbnails, duration and size; the list refreshes live as videos appear
-- Composer with video preview, caption box and quick hashtag chips
-- **Auto caption**: generates a caption and hashtags from the video file name,
-  fully offline
+  thumbnails, duration and size; searchable, sortable, and refreshed live as
+  videos appear
+- Composer with video preview, caption box (with 2200-char counter), quick
+  hashtag chips and caption memory between uploads
+- **Auto caption**: with a Gemini key it watches the video and writes the
+  caption + hashtags; without one it falls back to an offline caption built
+  from the video's metadata
 - Uploads through Android's share intent, so TikTok's own upload screen opens
   with the video and caption attached
 - **Stats**: look up any TikTok account (yours or a competitor's) through the
   EulerStream API to see followers, likes, video count and recent video
-  performance. The API key is pasted in the app and stored only on the phone.
+  performance - and the change since your last lookup. The API key is pasted
+  in the app and stored only on the phone.
 - Auto-updates itself from the latest GitHub release of this repo
 
 ## What it does not do

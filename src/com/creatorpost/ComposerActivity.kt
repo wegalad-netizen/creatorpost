@@ -66,6 +66,26 @@ class ComposerActivity : Activity() {
         btnAuto = findViewById(R.id.btn_auto)
         findViewById<View>(R.id.btn_ai_key).setOnClickListener { askGeminiKey { runAi(it) } }
         findViewById<View>(R.id.btn_send).setOnClickListener { sendToTikTok() }
+        findViewById<View>(R.id.btn_copy).setOnClickListener {
+            val cm = getSystemService(android.content.ClipboardManager::class.java)
+            cm.setPrimaryClip(ClipData.newPlainText("caption", fullText()))
+            Toast.makeText(this, R.string.copied, Toast.LENGTH_SHORT).show()
+        }
+
+        val counter = findViewById<android.widget.TextView>(R.id.caption_counter)
+        fun updateCounter() {
+            counter.text = getString(R.string.caption_counter, caption.text.length)
+        }
+        caption.addTextChangedListener(object : android.text.TextWatcher {
+            override fun afterTextChanged(s: android.text.Editable) = updateCounter()
+            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+        })
+        updateCounter()
+
+        // remember the last caption so the next upload starts where you left off
+        prefs().getString("last_caption", null)?.let { caption.setText(it) }
+        prefs().getString("last_tags", null)?.let { tags.setText(it) }
     }
 
     private fun prefs() = getSharedPreferences(GeminiCaptions.PREFS, MODE_PRIVATE)
@@ -165,6 +185,11 @@ class ComposerActivity : Activity() {
         val uriStr = videoUri ?: return
         val uri = Uri.parse(uriStr)
         val text = fullText()
+
+        prefs().edit()
+            .putString("last_caption", caption.text.toString().trim())
+            .putString("last_tags", tags.text.toString().trim())
+            .apply()
 
         // TikTok's share screen imports the video but ignores captions sent by
         // other apps, so put the caption on the clipboard ready to paste.

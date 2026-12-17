@@ -27,6 +27,9 @@ class MainActivity : Activity() {
     }
 
     private val videos = mutableListOf<VideoItem>()
+    private val all = mutableListOf<VideoItem>()
+    private var query = ""
+    private var sortMode = 0
     private lateinit var adapter: ArrayAdapter<VideoItem>
     private lateinit var emptyView: TextView
 
@@ -64,6 +67,30 @@ class MainActivity : Activity() {
 
         findViewById<View>(R.id.btn_stats).setOnClickListener {
             startActivity(Intent(this, StatsActivity::class.java))
+        }
+
+        findViewById<android.widget.EditText>(R.id.search_input)
+            .addTextChangedListener(object : android.text.TextWatcher {
+                override fun afterTextChanged(s: android.text.Editable) {
+                    query = s.toString()
+                    applyFilter()
+                }
+
+                override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+                override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            })
+
+        val sortBtn = findViewById<android.widget.Button>(R.id.btn_sort)
+        sortBtn.setOnClickListener {
+            sortMode = (sortMode + 1) % 3
+            sortBtn.setText(
+                when (sortMode) {
+                    1 -> R.string.sort_oldest
+                    2 -> R.string.sort_largest
+                    else -> R.string.sort_newest
+                }
+            )
+            applyFilter()
         }
 
         if (hasPermission()) loadVideos() else requestPermission()
@@ -121,7 +148,7 @@ class MainActivity : Activity() {
     }
 
     private fun loadVideos() {
-        videos.clear()
+        all.clear()
         val projection = arrayOf(
             MediaStore.Video.Media._ID,
             MediaStore.Video.Media.DISPLAY_NAME,
@@ -146,7 +173,7 @@ class MainActivity : Activity() {
                     val sizeCol = c.getColumnIndexOrThrow(MediaStore.Video.Media.SIZE)
                     val dateCol = c.getColumnIndexOrThrow(MediaStore.Video.Media.DATE_MODIFIED)
                     while (c.moveToNext()) {
-                        videos.add(
+                        all.add(
                             VideoItem(
                                 ContentUris.withAppendedId(collection, c.getLong(idCol)),
                                 c.getString(nameCol) ?: "video",
@@ -161,7 +188,20 @@ class MainActivity : Activity() {
                 Toast.makeText(this, e.message ?: "", Toast.LENGTH_LONG).show()
             }
         }
-        videos.sortByDescending { it.dateModified }
+        applyFilter()
+    }
+
+    private fun applyFilter() {
+        videos.clear()
+        val q = query.trim().lowercase()
+        val filtered = all.filter { q.isEmpty() || it.name.lowercase().contains(q) }
+        videos.addAll(
+            when (sortMode) {
+                1 -> filtered.sortedBy { it.dateModified }
+                2 -> filtered.sortedByDescending { it.sizeBytes }
+                else -> filtered.sortedByDescending { it.dateModified }
+            }
+        )
         adapter.notifyDataSetChanged()
         emptyView.visibility = if (videos.isEmpty()) View.VISIBLE else View.GONE
     }

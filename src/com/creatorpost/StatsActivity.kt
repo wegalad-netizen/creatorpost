@@ -132,6 +132,12 @@ class StatsActivity : Activity() {
                         Locale.US, "\uD83C\uDFAC %,d videos   \u2194 %,d following\n",
                         stats.optLong("video_count"), stats.optLong("following_count")
                     ))
+                    saveSnapshot(
+                        handle,
+                        stats.optLong("follower_count"),
+                        stats.optLong("like_count"),
+                        stats.optLong("video_count")
+                    )?.let { sb.append(it).append('\n') }
                 }
                 val bio = user.optString("bio")
                 if (bio.isNotEmpty()) sb.append('\n').append(bio).append('\n')
@@ -175,8 +181,29 @@ class StatsActivity : Activity() {
         return sb.toString()
     }
 
-    private fun statusMessage(code: Int, message: String): String = when (code) {
-        401, 403 -> getString(R.string.stats_key_invalid)
+    private fun saveSnapshot(handle: String, followers: Long, likes: Long, vidCount: Long): String? {
+        val key = "snap_" + handle.lowercase()
+        val p = prefs()
+        val old = p.getString(key, null)
+        p.edit().putString(
+            key,
+            JSONObject().put("f", followers).put("l", likes).put("v", vidCount)
+                .put("t", System.currentTimeMillis()).toString()
+        ).apply()
+        if (old == null) return null
+        val o = JSONObject(old)
+        val whenStr = java.text.DateFormat.getDateInstance().format(java.util.Date(o.optLong("t")))
+        return getString(
+            R.string.since_last, whenStr,
+            signed(followers - o.optLong("f")),
+            signed(likes - o.optLong("l")),
+            signed(vidCount - o.optLong("v"))
+        )
+    }
+
+    private fun signed(n: Long) = if (n >= 0) "+$n" else n.toString()
+
+    private fun statusMessage(code: Int, message: String): String = when (code) {        401, 403 -> getString(R.string.stats_key_invalid)
         429 -> getString(R.string.stats_rate_limited)
         else -> getString(R.string.stats_error, code, message)
     }
