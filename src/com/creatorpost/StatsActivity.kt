@@ -243,6 +243,27 @@ class StatsActivity : Activity() {
             sb.append(getString(R.string.videos_unavailable))
         }
 
+        // remember what this account is about, so ideas and filters can match it
+        if (!basic) {
+            try {
+                val topics = org.json.JSONArray()
+                val arr = vids.optJSONArray("videos")
+                if (vids.optInt("code") == 200 && arr != null) {
+                    for (i in 0 until minOf(arr.length(), 10)) {
+                        val d = arr.getJSONObject(i).optString("description")
+                        if (d.isNotEmpty()) topics.put(d)
+                    }
+                }
+                prefs().edit().putString(
+                    "profile_ctx_" + handle.lowercase(),
+                    JSONObject().put("bio", user.optString("bio"))
+                        .put("followers", followers)
+                        .put("topics", topics).toString()
+                ).apply()
+            } catch (e: Exception) {
+            }
+        }
+
         return Lookup(
             nickname = user.optString("nickname"),
             handle = user.optString("unique_id", handle),

@@ -19,13 +19,6 @@ object GeminiCaptions {
 
     private const val BASE = "https://generativelanguage.googleapis.com"
 
-    /** Tried in order; Google retires model names over time. */
-    private val MODELS = listOf(
-        "gemini-3.5-flash-lite",
-        "gemini-3.5-flash",
-        "gemini-2.0-flash"
-    )
-
     const val PREFS = "creatorpost"
     const val KEY_GEMINI = "gemini_api_key"
 
@@ -36,8 +29,6 @@ object GeminiCaptions {
             "line 3 = 3-5 relevant hashtags. No explanations."
 
     data class Result(val title: String, val caption: String, val tags: String)
-
-    class ApiException(val code: Int, message: String) : Exception(message)
 
     fun generate(context: Context, uri: Uri, apiKey: String, done: (Result?, String?) -> Unit) {
         Thread {
@@ -77,20 +68,14 @@ object GeminiCaptions {
                 })
             }))
         }
-        var lastError: ApiException? = null
-        for (model in MODELS) {
+        var lastError: GeminiApi.ApiException? = null
+        for (model in GeminiApi.MODELS) {
             try {
-                val resp = post("$BASE/v1beta/models/$model:generateContent?key=$apiKey",
-                    body.toString(), 180_000)
-                val text = resp.optJSONArray("candidates")
-                    ?.optJSONObject(0)
-                    ?.optJSONObject("content")
-                    ?.optJSONArray("parts")
-                    ?.optJSONObject(0)
-                    ?.optString("text")
-                    ?: throw IllegalStateException("empty response from Gemini")
+                val resp = GeminiApi.post(model, apiKey, body.toString(), 180_000)
+                val text = GeminiApi.textOf(resp)
+                if (text.isEmpty()) throw IllegalStateException("empty response from Gemini")
                 return parse(text)
-            } catch (e: ApiException) {
+            } catch (e: GeminiApi.ApiException) {
                 if (e.code == 404) {
                     lastError = e
                 } else {
@@ -151,30 +136,6 @@ object GeminiCaptions {
             tries++
         }
         if (s == "FAILED") throw IllegalStateException("Gemini could not process the video")
-    }
-
-    private fun post(url: String, body: String, readTimeout: Int): JSONObject {
-        val conn = (URL(url).openConnection() as HttpURLConnection).apply {
-            requestMethod = "POST"
-            doOutput = true
-            connectTimeout = 15_000
-            this.readTimeout = readTimeout
-            setRequestProperty("Content-Type", "application/json")
-        }
-        conn.outputStream.use { it.write(body.toByteArray()) }
-        val code = conn.responseCode
-        val stream = if (code in 200..299) conn.inputStream else conn.errorStream
-        val text = stream?.use { it.readBytes().toString(Charsets.UTF_8) } ?: ""
-        val json = try {
-            JSONObject(text)
-        } catch (e: Exception) {
-            throw IllegalStateException("HTTP $code from Gemini")
-        }
-        if (code !in 200..299) {
-            throw ApiException(code, json.optJSONObject("error")?.optString("message")
-                ?: "HTTP $code from Gemini")
-        }
-        return json
     }
 
     private fun parse(text: String): Result {

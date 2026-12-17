@@ -14,6 +14,9 @@
     <string name="unstar">Unstar</string>
     <string name="share_video">Share video</string>
     <string name="no_starred">No starred videos yet. Long-press a video to star it.</string>
+    <string name="no_matching">No videos match your account yet. Look up your account in Stats, then tap 🎯 again.</string>
+    <string name="match_needs_account">Look up your account in Stats first, then tap 🎯 again.</string>
+    <string name="ai_key_needed">Add a Gemini API key first (Settings → Gemini API key).</string>
     <string name="video_summary">%1$d videos · %2$s</string>
     <string name="account_section">Your account</string>
     <string name="my_tiktok">Your TikTok</string>

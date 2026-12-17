@@ -26,6 +26,7 @@ class IdeasActivity : Activity() {
 
         findViewById<View>(R.id.btn_back).setOnClickListener { finish() }
         findViewById<View>(R.id.btn_add).setOnClickListener { addIdea() }
+        findViewById<View>(R.id.btn_suggest).setOnClickListener { suggest() }
         empty = findViewById(R.id.empty_view)
 
         val list = findViewById<ListView>(R.id.idea_list)
@@ -53,6 +54,64 @@ class IdeasActivity : Activity() {
         load()
     }
 
+    private fun suggest() {
+        val key = prefs().getString(GeminiCaptions.KEY_GEMINI, null)
+        if (key == null) {
+            Toast.makeText(this, R.string.ai_key_needed, Toast.LENGTH_LONG).show()
+            return
+        }
+        val handle = prefs().getString("my_tiktok_handle", "") ?: ""
+        val prompt = buildString {
+            append("You are a TikTok growth strategist. ")
+            if (handle.isNotEmpty()) append("The creator's account is @$handle. ")
+            try {
+                val ctx = org.json.JSONObject(
+                    prefs().getString("profile_ctx_" + handle.lowercase(), "{}")
+                )
+                if (ctx.optLong("followers") > 0) {
+                    append("They have ${ctx.optLong("followers")} followers. ")
+                }
+                val bio = ctx.optString("bio")
+                if (bio.isNotEmpty()) append("Their bio says: \"$bio\". ")
+                val topics = ctx.optJSONArray("topics")
+                if (topics != null && topics.length() > 0) {
+                    val t = (0 until minOf(topics.length(), 5))
+                        .map { topics.optString(it) }
+                        .filter { it.isNotEmpty() }
+                    if (t.isNotEmpty()) {
+                        append("Their recent videos are about: ${t.joinToString("; ")}. ")
+                    }
+                }
+            } catch (e: Exception) {
+            }
+            append("Suggest 6 specific video ideas that fit THIS account's niche and ")
+            append("could go viral, each on one line, max 12 words, no numbering, ")
+            append("no explanations.")
+            if (ideas.isNotEmpty()) {
+                append(" Avoid repeating these existing ideas: ")
+                append(ideas.take(5).joinToString("; "))
+            }
+        }
+
+        val btn = findViewById<View>(R.id.btn_suggest)
+        btn.isEnabled = false
+        GeminiText.generate(key, prompt) { text, error ->
+            btn.isEnabled = true
+            if (text == null) {
+                Toast.makeText(this, getString(R.string.ai_failed, error ?: ""), Toast.LENGTH_LONG)
+                    .show()
+                return@generate
+            }
+            val fresh = text.lines()
+                .map { it.trim().trimStart('-', '*', ' ').replace(Regex("^\\d+[.)]\\s*"), "") }
+                .filter { it.length > 3 }
+                .take(6)
+            for (idea in fresh.asReversed()) ideas.add(0, idea)
+            save()
+            refresh()
+        }
+    }
+
     private fun load() {
         ideas.clear()
         try {
@@ -74,8 +133,7 @@ class IdeasActivity : Activity() {
         empty.visibility = if (ideas.isEmpty()) View.VISIBLE else View.GONE
     }
 
-    private fun addIdea() {
-        val input = EditText(this)
+    private fun addIdea() {        val input = EditText(this)
         input.hint = getString(R.string.idea_hint)
         val pad = (16 * resources.displayMetrics.density).toInt()
         input.setPadding(pad, pad / 2, pad, 0)

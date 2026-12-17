@@ -66,7 +66,10 @@ class MainActivity : Activity() {
     private lateinit var emptyText: TextView
     private lateinit var summary: TextView
     private lateinit var starBtn: Button
+    private lateinit var matchBtn: Button
     private lateinit var viewBtn: Button
+    private var matchOnly = false
+    private var accountHaystack = ""
 
     private val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
         override fun onChange(selfChange: Boolean, uri: Uri?) {
@@ -86,6 +89,7 @@ class MainActivity : Activity() {
         emptyText = findViewById(R.id.empty_text)
         summary = findViewById(R.id.summary_text)
         starBtn = findViewById(R.id.btn_star)
+        matchBtn = findViewById(R.id.btn_match)
         viewBtn = findViewById(R.id.btn_view)
 
         adapter = object : ArrayAdapter<Row>(this, 0, rows) {
@@ -210,6 +214,16 @@ class MainActivity : Activity() {
             applyFilter()
         }
 
+        matchBtn.setOnClickListener {
+            if (accountHaystack.isBlank()) {
+                Toast.makeText(this, R.string.match_needs_account, Toast.LENGTH_LONG).show()
+                return@setOnClickListener
+            }
+            matchOnly = !matchOnly
+            matchBtn.setTextColor(getColor(if (matchOnly) R.color.pink else R.color.text_dim))
+            applyFilter()
+        }
+
         viewBtn.setOnClickListener {
             gridMode = !gridMode
             viewBtn.text = if (gridMode) "☰" else "▦"
@@ -232,6 +246,20 @@ class MainActivity : Activity() {
             org.json.JSONObject(prefs().getString("starred_videos", "{}"))
         } catch (e: Exception) {
             org.json.JSONObject()
+        }
+        val myHandle = prefs().getString("my_tiktok_handle", "") ?: ""
+        accountHaystack = try {
+            val ctx = org.json.JSONObject(
+                prefs().getString("profile_ctx_" + myHandle.lowercase(), "{}")
+            )
+            val sb = StringBuilder(ctx.optString("bio")).append(' ')
+            val topics = ctx.optJSONArray("topics")
+            if (topics != null) {
+                for (i in 0 until topics.length()) sb.append(topics.optString(i)).append(' ')
+            }
+            sb.toString().lowercase()
+        } catch (e: Exception) {
+            ""
         }
         if (hasPermission()) {
             loadVideos()
@@ -334,6 +362,7 @@ class MainActivity : Activity() {
         val q = query.trim().lowercase()
         var filtered = all.filter { q.isEmpty() || it.name.lowercase().contains(q) }
         if (starredOnly) filtered = filtered.filter { starred.has(it.uri.toString()) }
+        if (matchOnly) filtered = filtered.filter { matchesAccount(it) }
         videos.addAll(
             when (sortMode) {
                 1 -> filtered.sortedBy { it.dateModified }
@@ -358,8 +387,19 @@ class MainActivity : Activity() {
         gridView.visibility = if (gridMode) View.VISIBLE else View.GONE
         emptyView.visibility = if (videos.isEmpty()) View.VISIBLE else View.GONE
         emptyText.setText(
-            if (starredOnly) R.string.no_starred else R.string.no_videos
+            when {
+                matchOnly -> R.string.no_matching
+                starredOnly -> R.string.no_starred
+                else -> R.string.no_videos
+            }
         )
+    }
+
+    private fun matchesAccount(v: VideoItem): Boolean {
+        val hay = (titles.optString(v.uri.toString(), "") + " " + v.name).lowercase()
+        val words = hay.split(Regex("[^\\p{L}\\p{N}]+")).filter { it.length > 2 }
+        if (words.any { accountHaystack.contains(it) }) return true
+        return accountHaystack.contains(categoryOf(v).lowercase())
     }
 
     private fun categoryOf(v: VideoItem): String {
