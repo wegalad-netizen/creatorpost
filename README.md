@@ -20,6 +20,7 @@ TikTok with a caption you draft first.
   performance - and the change since your last lookup. The API key is pasted
   in the app and stored only on the phone.
 - Auto-updates itself from the latest GitHub release of this repo
+  (Settings → Check for updates, or automatically on launch)
 
 ## What it does not do
 

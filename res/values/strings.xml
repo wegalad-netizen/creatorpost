@@ -49,6 +49,25 @@
     <string name="likes">Likes</string>
     <string name="copied_generic">Copied to clipboard.</string>
 
+    <string name="settings">Settings</string>
+    <string name="keys_section">API keys</string>
+    <string name="gemini_key">Gemini API key</string>
+    <string name="euler_key">EulerStream API key</string>
+    <string name="key_saved">Saved</string>
+    <string name="key_not_set">Not set</string>
+    <string name="set">Set</string>
+    <string name="clear">Clear</string>
+    <string name="updates_section">Updates</string>
+    <string name="check_updates">Check for updates</string>
+    <string name="checking_updates">Checking…</string>
+    <string name="github">Open GitHub</string>
+    <string name="version_label">CreatorPost %s</string>
+    <string name="key_dialog_title">API key</string>
+    <string name="key_dialog_note">Stored only on this phone.</string>
+    <string name="set_title">Set title</string>
+    <string name="copy_filename">Copy file name</string>
+    <string name="open_on_tiktok">Open on TikTok</string>
+
     <string name="update_title">Update %s available</string>
     <string name="update_message">A newer version is on GitHub (%s). Download and install it now?</string>
     <string name="update_now">Update now</string>

@@ -2,6 +2,7 @@ package com.creatorpost
 
 import android.Manifest
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.ContentUris
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -16,6 +17,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
+import android.widget.EditText
 import android.widget.ListView
 import android.widget.TextView
 import android.widget.Toast
@@ -68,6 +70,14 @@ class MainActivity : Activity() {
         }
         list.adapter = adapter
         list.setOnItemClickListener { _, _, position, _ -> openComposer(videos[position]) }
+        list.setOnItemLongClickListener { _, _, position, _ ->
+            showVideoActions(videos[position])
+            true
+        }
+
+        findViewById<View>(R.id.btn_settings).setOnClickListener {
+            startActivity(Intent(this, SettingsActivity::class.java))
+        }
 
         findViewById<View>(R.id.btn_stats).setOnClickListener {
             startActivity(Intent(this, StatsActivity::class.java))
@@ -226,5 +236,45 @@ class MainActivity : Activity() {
                 putExtra("duration", v.durationMs)
             }
         )
+    }
+
+    private fun showVideoActions(v: VideoItem) {
+        val actions = arrayOf(getString(R.string.set_title), getString(R.string.copy_filename))
+        AlertDialog.Builder(this)
+            .setTitle(v.name)
+            .setItems(actions) { _, which ->
+                if (which == 0) {
+                    setTitleDialog(v)
+                } else {
+                    val cm = getSystemService(android.content.ClipboardManager::class.java)
+                    cm.setPrimaryClip(android.content.ClipData.newPlainText("file", v.name))
+                    Toast.makeText(this, R.string.copied_generic, Toast.LENGTH_SHORT).show()
+                }
+            }
+            .show()
+    }
+
+    private fun setTitleDialog(v: VideoItem) {
+        val input = EditText(this)
+        input.setHint(R.string.title_hint)
+        input.setText(titles.optString(v.uri.toString(), ""))
+        val pad = (16 * resources.displayMetrics.density).toInt()
+        input.setPadding(pad, pad / 2, pad, 0)
+
+        AlertDialog.Builder(this)
+            .setTitle(R.string.set_title)
+            .setView(input)
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                val t = input.text.toString().trim()
+                try {
+                    titles.put(v.uri.toString(), t)
+                } catch (e: Exception) {
+                }
+                getSharedPreferences("creatorpost", MODE_PRIVATE).edit()
+                    .putString("video_titles", titles.toString()).apply()
+                applyFilter()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
     }
 }

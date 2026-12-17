@@ -107,6 +107,22 @@ class StatsActivity : Activity() {
             }
         }
         renderRecent()
+
+        findViewById<View>(R.id.btn_open_tiktok).setOnClickListener {
+            val h = handleInput.text.toString().trim().trimStart('@')
+            if (h.isNotEmpty()) {
+                try {
+                    startActivity(
+                        android.content.Intent(
+                            android.content.Intent.ACTION_VIEW,
+                            android.net.Uri.parse("https://www.tiktok.com/@$h")
+                        )
+                    )
+                } catch (e: Exception) {
+                    Toast.makeText(this, R.string.no_tiktok, Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
     }
 
     private fun ensureKeyThenLookup() {
