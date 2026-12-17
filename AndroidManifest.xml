@@ -33,6 +33,10 @@
             android:name=".ComposerActivity"
             android:exported="false" />
 
+        <activity
+            android:name=".StatsActivity"
+            android:exported="false" />
+
         <provider
             android:name=".ApkProvider"
             android:authorities="com.creatorpost.updates"

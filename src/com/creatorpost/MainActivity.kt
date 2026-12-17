@@ -62,6 +62,10 @@ class MainActivity : Activity() {
         list.adapter = adapter
         list.setOnItemClickListener { _, _, position, _ -> openComposer(videos[position]) }
 
+        findViewById<View>(R.id.btn_stats).setOnClickListener {
+            startActivity(Intent(this, StatsActivity::class.java))
+        }
+
         if (hasPermission()) loadVideos() else requestPermission()
 
         Updater.check(this)

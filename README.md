@@ -12,6 +12,9 @@ TikTok with a caption you draft first.
   fully offline
 - Uploads through Android's share intent, so TikTok's own upload screen opens
   with the video and caption attached
+- **Stats**: look up any TikTok account (yours or a competitor's) through the
+  EulerStream API to see followers, likes, video count and recent video
+  performance. The API key is pasted in the app and stored only on the phone.
 - Auto-updates itself from the latest GitHub release of this repo
 
 ## What it does not do
@@ -58,6 +61,7 @@ res/                     layouts (dark theme), strings, colors, drawables
 src/com/creatorpost/
   MainActivity.kt        video list, permissions, live refresh
   ComposerActivity.kt    caption/hashtags + send to TikTok
+  StatsActivity.kt       TikTok account lookup (EulerStream API)
   CaptionGenerator.kt    offline caption & hashtag suggestions
   ThumbLoader.kt         async video thumbnails
   VideoItem.kt           one video row

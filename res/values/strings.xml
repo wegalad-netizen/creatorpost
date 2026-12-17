@@ -12,6 +12,23 @@
     <string name="send_title">Upload to TikTok</string>
     <string name="no_tiktok">No app available to receive the video.</string>
 
+    <string name="stats">📊 Stats</string>
+    <string name="account_stats">Account stats</string>
+    <string name="username_hint">@username</string>
+    <string name="lookup">Look up</string>
+    <string name="looking_up">Looking up…</string>
+    <string name="username_needed">Enter a username first.</string>
+    <string name="lookup_failed">Lookup failed.</string>
+    <string name="recent_videos">Recent videos:</string>
+    <string name="no_videos_api">No videos returned.</string>
+    <string name="videos_unavailable">Video list unavailable right now (try again later).</string>
+    <string name="no_caption">(no caption)</string>
+    <string name="api_key_title">EulerStream API key</string>
+    <string name="api_key_note">Paste your API key. It is stored only on this phone.</string>
+    <string name="stats_key_invalid">API key invalid: re-enter it by tapping Look up.</string>
+    <string name="stats_rate_limited">Rate limit reached. Try again later.</string>
+    <string name="stats_error">Error %1$d: %2$s</string>
+
     <string name="update_title">Update %s available</string>
     <string name="update_message">A newer version is on GitHub (%s). Download and install it now?</string>
     <string name="update_now">Update now</string>
