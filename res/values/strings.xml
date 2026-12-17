@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">CreatorPost</string>
+    <string name="library">Library</string>
+    <string name="best_time">Best time</string>
+    <string name="pick_video_hint">Pick a video to post</string>
+    <string name="no_videos">No videos found on this phone yet.</string>
+    <string name="permission_needed">Video access permission is needed to list your videos.</string>
+    <string name="caption_hint">Caption</string>
+    <string name="tags_hint">Hashtags (e.g. #fyp #viral)</string>
+    <string name="send_to_tiktok">Send to TikTok</string>
+    <string name="save_draft">Save draft</string>
+    <string name="send_title">Upload to TikTok</string>
+    <string name="no_tiktok">No app available to receive the video.</string>
+    <string name="draft_saved">Draft saved.</string>
+    <string name="drafts">Drafts</string>
+    <string name="history">History</string>
+    <string name="no_drafts">No drafts yet.</string>
+    <string name="no_history">Nothing sent yet.</string>
+    <string name="copied">Caption copied to clipboard.</string>
+    <string name="delete_confirm">Delete this entry?</string>
+
+    <string name="now_good">Right now is a strong window to post.</string>
+    <string name="now_ok">Right now is okay, but not peak.</string>
+    <string name="now_low">Right now is a low-attention window.\nNext good slot: %s</string>
+    <string name="best_times_guide">General best windows (your local time):\n• Tue–Thu  14:00–18:00\n• Fri–Sun  19:00–22:00\n• Weekends  09:00–11:00\n\nEvenings after work are the strongest overall.</string>
+    <string name="personal_stats_title">Your own results</string>
+    <string name="stats_empty">Log views on the videos you sent (Library → tap an entry → Log views) and your best hours will show up here.</string>
+    <string name="stats_heading">Average views by posting window:</string>
+    <string name="remind_next">Remind me at the next good time</string>
+    <string name="reminder_set">Reminder set for %s.</string>
+    <string name="reminder_title">Good time to post</string>
+    <string name="reminder_text">It\'s a strong window right now. Got a video ready?</string>
+    <string name="copy_caption">Copy caption</string>
+    <string name="log_views">Log views</string>
+    <string name="delete">Delete</string>
+    <string name="views_hint">Views</string>
+    <string name="views_saved">Views updated.</string>
+    <string name="invalid_number">Enter a number.</string>
+    <string name="update_title">Update %s available</string>
+    <string name="update_message">A newer version is on GitHub (%s). Download and install it now?</string>
+    <string name="update_now">Update now</string>
+    <string name="later">Later</string>
+    <string name="downloading">Downloading update…</string>
+    <string name="download_failed">Update failed. Check your connection and try again.</string>
+    <string name="allow_install">Allow "Install unknown apps" for CreatorPost, then tap update again.</string>
+
+    <string name="import_short">Import</string>
+    <string name="import_url">Import video from URL</string>
+    <string name="import_note">Only download videos you own or have permission to repost.</string>
+    <string name="url_hint">https://…</string>
+    <string name="open_snapvault">SnapVault</string>
+    <string name="url_invalid">Enter a valid http(s) link.</string>
+    <string name="snapvault_missing">SnapVault is not installed.</string>
+    <string name="downloading_started">Downloading with SnapVault. The video appears here when finished.</string>
+
+    <string-array name="entry_actions">
+        <item>@string/copy_caption</item>
+        <item>@string/log_views</item>
+        <item>@string/delete</item>
+    </string-array>
+</resources>
