@@ -221,6 +221,7 @@ class MainActivity : Activity() {
             }
             matchOnly = !matchOnly
             matchBtn.setTextColor(getColor(if (matchOnly) R.color.pink else R.color.text_dim))
+            prefs().edit().putBoolean("match_filter", matchOnly).apply()
             applyFilter()
         }
 
@@ -261,6 +262,8 @@ class MainActivity : Activity() {
         } catch (e: Exception) {
             ""
         }
+        matchOnly = prefs().getBoolean("match_filter", true) && accountHaystack.isNotBlank()
+        matchBtn.setTextColor(getColor(if (matchOnly) R.color.pink else R.color.text_dim))
         if (hasPermission()) {
             loadVideos()
             registerObserver()
