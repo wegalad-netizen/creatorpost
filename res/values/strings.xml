@@ -44,6 +44,7 @@
     <string name="sort_oldest">Oldest</string>
     <string name="sort_largest">Largest</string>
     <string name="since_last">Since last check (%1$s): %2$s followers, %3$s likes, %4$s videos</string>
+    <string name="audience_title">Your audience is most active (from your videos):</string>
 
     <string name="stats">📊 Stats</string>
     <string name="account_stats">Account stats</string>

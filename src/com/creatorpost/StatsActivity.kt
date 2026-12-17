@@ -45,7 +45,16 @@ class StatsActivity : Activity() {
         val delta: String = "",
         val bio: String = "",
         val avatar: String? = null,
-        val videosText: String = ""
+        val videosText: String = "",
+        val audience: String = ""
+    )
+
+    private val AUD_BUCKETS = arrayOf(
+        "Night (23\u20135)",
+        "Morning (6\u201310)",
+        "Midday (11\u201314)",
+        "Afternoon (15\u201318)",
+        "Evening (19\u201322)"
     )
 
     private val ui = Handler(Looper.getMainLooper())
@@ -276,8 +285,68 @@ class StatsActivity : Activity() {
             delta = delta,
             bio = if (basic) "" else user.optString("bio"),
             avatar = extractAvatar(user),
-            videosText = sb.toString()
+            videosText = sb.toString(),
+            audience = if (vids.optInt("code") == 200) {
+                audienceSummary(vids.optJSONArray("videos") ?: org.json.JSONArray())
+            } else ""
         )
+    }
+
+    /** Which posting windows got the most views across this account's videos. */
+    private fun audienceSummary(videos: org.json.JSONArray): String {
+        val totals = LongArray(5)
+        val counts = IntArray(5)
+        for (i in 0 until videos.length()) {
+            val v = videos.getJSONObject(i)
+            val ts = parseDate(v.optString("created_at")) ?: continue
+            val views = v.optJSONObject("stats")?.optLong("play_count") ?: 0
+            if (views <= 0) continue
+            val c = java.util.Calendar.getInstance()
+            c.timeInMillis = ts
+            val b = when (c.get(java.util.Calendar.HOUR_OF_DAY)) {
+                in 0..5 -> 0
+                in 6..10 -> 1
+                in 11..14 -> 2
+                in 15..18 -> 3
+                else -> 4
+            }
+            totals[b] += views
+            counts[b]++
+        }
+        val rows = (0 until 5).filter { counts[it] > 0 }
+            .map { Triple(totals[it] / counts[it], it, counts[it]) }
+            .sortedByDescending { it.first }
+            .take(3)
+        if (rows.isEmpty()) return ""
+        val sb = StringBuilder(getString(R.string.audience_title)).append('\n')
+        for ((avg, b, n) in rows) {
+            sb.append(
+                String.format(
+                    Locale.US, "\u2022 %s: avg %s views (%d videos)\n",
+                    AUD_BUCKETS[b], compact(avg), n
+                )
+            )
+        }
+        return sb.toString().trim()
+    }
+
+    private fun parseDate(s: String): Long? {
+        if (s.isEmpty()) return null
+        val patterns = arrayOf(
+            "yyyy-MM-dd'T'HH:mm:ss'Z'",
+            "yyyy-MM-dd HH:mm:ss",
+            "yyyy-MM-dd'T'HH:mm:ssXXX",
+            "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'"
+        )
+        for (p in patterns) {
+            try {
+                val f = java.text.SimpleDateFormat(p, Locale.US)
+                if (p.endsWith("'Z'")) f.timeZone = java.util.TimeZone.getTimeZone("UTC")
+                return f.parse(s)?.time
+            } catch (e: Exception) {
+            }
+        }
+        return null
     }
 
     private fun render(l: Lookup) {
@@ -301,6 +370,9 @@ class StatsActivity : Activity() {
         bioView.text = l.bio
         bioView.visibility = if (l.bio.isEmpty()) View.GONE else View.VISIBLE
         videosView.text = l.videosText
+        val audienceView = findViewById<TextView>(R.id.audience_text)
+        audienceView.text = l.audience
+        audienceView.visibility = if (l.audience.isEmpty()) View.GONE else View.VISIBLE
 
         lastSummary = "@${l.handle} (${l.nickname})\n" +
             "Followers: ${l.followers}  Following: ${l.following}  Likes: ${l.likes}\n" +
