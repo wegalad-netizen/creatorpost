@@ -1,6 +1,9 @@
 package com.creatorpost
 
-/** Builds a caption and hashtags from a video file name, fully offline. */
+/**
+ * Builds a caption and hashtags from what the app can read about a video:
+ * its file name, embedded metadata (title/artist) and duration - offline.
+ */
 object CaptionGenerator {
 
     private val EMOJI = mapOf(
@@ -11,22 +14,34 @@ object CaptionGenerator {
         "love" to "\u2764\uFE0F", "funny" to "\uD83D\uDE02", "baby" to "\uD83D\uDC76",
         "travel" to "\u2708\uFE0F", "night" to "\uD83C\uDF19", "coffee" to "\u2615",
         "rain" to "\uD83C\uDF27\uFE0F", "sea" to "\uD83C\uDF0A", "sky" to "\uD83C\uDF24\uFE0F",
-        "work" to "\uD83D\uDCBC", "gym" to "\uD83D\uDCAA", "art" to "\uD83C\uDFA8"
+        "work" to "\uD83D\uDCBC", "gym" to "\uD83D\uDCAA", "art" to "\uD83C\uDFA8",
+        "live" to "\uD83D\uDD34", "vlog" to "\uD83D\uDCF9", "clip" to "\uD83C\uDFAC"
     )
 
-    fun caption(videoName: String): String {
-        val words = words(videoName)
-        if (words.isEmpty()) return "New video \u2728"
-        val title = words.joinToString(" ") { w ->
-            w.replaceFirstChar { ch -> ch.uppercase() }
+    private val HOOKS = listOf(
+        "%s",
+        "POV: %s",
+        "Wait for it\u2026 %s",
+        "You had to be there: %s",
+        "%s \uD83D\uDC40"
+    )
+
+    fun caption(videoName: String, extraText: String? = null, durationMs: Long = 0): String {
+        val words = words(listOfNotNull(videoName, extraText).joinToString(" "))
+        val base = if (words.isEmpty()) {
+            "New video"
+        } else {
+            words.joinToString(" ") { it.replaceFirstChar { c -> c.uppercase() } }
         }
-        val emoji = words.firstNotNullOfOrNull { EMOJI[it] } ?: "\u2728"
-        return "$title $emoji"
+        val emoji = words.firstNotNullOfOrNull { EMOJI[it] } ?: durationEmoji(durationMs)
+        val hook = HOOKS[Math.floorMod(videoName.hashCode(), HOOKS.size)]
+        val text = if (hook == "%s") base else hook.format(base)
+        return "$text $emoji"
     }
 
-    fun hashtags(videoName: String): String {
+    fun hashtags(videoName: String, extraText: String? = null): String {
         val tags = LinkedHashSet<String>()
-        for (w in words(videoName)) {
+        for (w in words(listOfNotNull(videoName, extraText).joinToString(" "))) {
             val clean = w.filter { it.isLetterOrDigit() }
             if (clean.length > 2 && tags.size < 3) tags.add("#$clean")
         }
@@ -35,9 +50,16 @@ object CaptionGenerator {
         return tags.joinToString(" ")
     }
 
+    private fun durationEmoji(durationMs: Long): String = when {
+        durationMs in 1..15_000 -> "\u26A1"
+        durationMs < 60_000 -> "\u2728"
+        durationMs >= 60_000 -> "\uD83C\uDFAC"
+        else -> "\u2728"
+    }
+
     private fun words(name: String): List<String> =
         name.substringBeforeLast('.')
-            .split('[', ']', '(', ')', '_', '-', '.', ' ')
+            .split('[', ']', '(', ')', '_', '-', '.', ' ', ',', '|')
             .map { it.trim().lowercase() }
             .filter { it.isNotEmpty() && !it.all { ch -> ch.isDigit() } }
 }

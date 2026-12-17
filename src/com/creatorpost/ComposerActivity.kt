@@ -23,6 +23,7 @@ class ComposerActivity : Activity() {
     private lateinit var tags: EditText
     private var videoUri: String? = null
     private var videoName: String? = null
+    private var videoDuration: Long = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -30,6 +31,7 @@ class ComposerActivity : Activity() {
 
         videoUri = intent.getStringExtra("uri")
         videoName = intent.getStringExtra("name")
+        videoDuration = intent.getLongExtra("duration", 0)
         caption = findViewById(R.id.caption_input)
         tags = findViewById(R.id.tags_input)
 
@@ -65,8 +67,26 @@ class ComposerActivity : Activity() {
 
     private fun autoFill() {
         val name = videoName ?: ""
-        caption.setText(CaptionGenerator.caption(name))
-        tags.setText(CaptionGenerator.hashtags(name))
+        val embedded = readMetadata()
+        caption.setText(CaptionGenerator.caption(name, embedded, videoDuration))
+        tags.setText(CaptionGenerator.hashtags(name, embedded))
+    }
+
+    /** Reads the video's own metadata (title/artist tags) if it has any. */
+    private fun readMetadata(): String? {
+        val uriStr = videoUri ?: return null
+        return try {
+            val mmr = android.media.MediaMetadataRetriever()
+            mmr.setDataSource(this, Uri.parse(uriStr))
+            val parts = listOfNotNull(
+                mmr.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_TITLE),
+                mmr.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_ARTIST)
+            )
+            mmr.release()
+            parts.joinToString(" ").ifEmpty { null }
+        } catch (e: Exception) {
+            null
+        }
     }
 
     private fun appendTag(tag: String) {

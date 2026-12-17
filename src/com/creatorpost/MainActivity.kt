@@ -171,6 +171,7 @@ class MainActivity : Activity() {
             Intent(this, ComposerActivity::class.java).apply {
                 putExtra("uri", v.uri.toString())
                 putExtra("name", v.name)
+                putExtra("duration", v.durationMs)
             }
         )
     }
