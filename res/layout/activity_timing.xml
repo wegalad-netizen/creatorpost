@@ -36,6 +36,13 @@
             android:layout_height="wrap_content"
             android:paddingTop="4dp" />
 
+        <TextView
+            android:id="@+id/growth_stats"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingTop="16dp"
+            android:textSize="16sp" />
+
         <Button
             android:id="@+id/btn_remind"
             android:layout_width="match_parent"

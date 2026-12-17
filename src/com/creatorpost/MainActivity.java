@@ -34,6 +34,19 @@ public class MainActivity extends Activity {
     private ArrayAdapter<VideoItem> adapter;
     private TextView emptyView;
 
+    private final android.database.ContentObserver observer =
+            new android.database.ContentObserver(new android.os.Handler(android.os.Looper.getMainLooper())) {
+                @Override
+                public void onChange(boolean selfChange) {
+                    onChange(selfChange, null);
+                }
+
+                @Override
+                public void onChange(boolean selfChange, Uri uri) {
+                    if (hasPermission()) loadVideos();
+                }
+            };
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -77,7 +90,22 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        if (hasPermission()) loadVideos();
+        if (hasPermission()) {
+            loadVideos();
+            registerObserver();
+        }
+    }
+
+    @Override
+    protected void onPause() {
+        getContentResolver().unregisterContentObserver(observer);
+        super.onPause();
+    }
+
+    private void registerObserver() {
+        getContentResolver().unregisterContentObserver(observer);
+        getContentResolver().registerContentObserver(
+                MediaStore.Video.Media.EXTERNAL_CONTENT_URI, true, observer);
     }
 
     // ---------- video library ----------
@@ -102,6 +130,7 @@ public class MainActivity extends Activity {
         if (requestCode != REQ_PERM) return;
         if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
             loadVideos();
+            registerObserver();
         } else {
             Toast.makeText(this, R.string.permission_needed, Toast.LENGTH_LONG).show();
             emptyView.setText(R.string.permission_needed);
@@ -115,27 +144,37 @@ public class MainActivity extends Activity {
                 MediaStore.Video.Media._ID,
                 MediaStore.Video.Media.DISPLAY_NAME,
                 MediaStore.Video.Media.DURATION,
-                MediaStore.Video.Media.SIZE
+                MediaStore.Video.Media.SIZE,
+                MediaStore.Video.Media.DATE_MODIFIED
         };
-        try (Cursor c = getContentResolver().query(
-                MediaStore.Video.Media.EXTERNAL_CONTENT_URI,
-                projection, null, null,
-                MediaStore.Video.Media.DATE_MODIFIED + " DESC")) {
-            if (c != null) {
+        List<Uri> collections = new ArrayList<>();
+        if (Build.VERSION.SDK_INT >= 29) {
+            for (String volume : MediaStore.getExternalVolumeNames(this)) {
+                collections.add(MediaStore.Video.Media.getContentUri(volume));
+            }
+        } else {
+            collections.add(MediaStore.Video.Media.EXTERNAL_CONTENT_URI);
+        }
+        for (Uri collection : collections) {
+            try (Cursor c = getContentResolver().query(
+                    collection, projection, null, null,
+                    MediaStore.Video.Media.DATE_MODIFIED + " DESC")) {
+                if (c == null) continue;
                 int idCol = c.getColumnIndexOrThrow(MediaStore.Video.Media._ID);
                 int nameCol = c.getColumnIndexOrThrow(MediaStore.Video.Media.DISPLAY_NAME);
                 int durCol = c.getColumnIndexOrThrow(MediaStore.Video.Media.DURATION);
                 int sizeCol = c.getColumnIndexOrThrow(MediaStore.Video.Media.SIZE);
+                int dateCol = c.getColumnIndexOrThrow(MediaStore.Video.Media.DATE_MODIFIED);
                 while (c.moveToNext()) {
-                    Uri uri = ContentUris.withAppendedId(
-                            MediaStore.Video.Media.EXTERNAL_CONTENT_URI, c.getLong(idCol));
+                    Uri uri = ContentUris.withAppendedId(collection, c.getLong(idCol));
                     videos.add(new VideoItem(uri, c.getString(nameCol),
-                            c.getLong(durCol), c.getLong(sizeCol)));
+                            c.getLong(durCol), c.getLong(sizeCol), c.getLong(dateCol)));
                 }
+            } catch (Exception e) {
+                Toast.makeText(this, String.valueOf(e.getMessage()), Toast.LENGTH_LONG).show();
             }
-        } catch (Exception e) {
-            Toast.makeText(this, String.valueOf(e.getMessage()), Toast.LENGTH_LONG).show();
         }
+        videos.sort((a, b) -> Long.compare(b.dateModified, a.dateModified));
         adapter.notifyDataSetChanged();
         emptyView.setVisibility(videos.isEmpty() ? View.VISIBLE : View.GONE);
     }

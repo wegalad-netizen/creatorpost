@@ -50,6 +50,33 @@ public class TimingActivity extends Activity {
         super.onResume();
         updateNowStatus();
         updateStats();
+        updateGrowth();
+    }
+
+    private void updateGrowth() {
+        List<Store.Entry> history = store.getHistory();
+        java.util.Set<String> days = new java.util.HashSet<>();
+        java.text.SimpleDateFormat fmt = new java.text.SimpleDateFormat("yyyyMMdd", Locale.US);
+        Calendar now = Calendar.getInstance();
+        int week = now.get(Calendar.WEEK_OF_YEAR);
+        int year = now.get(Calendar.YEAR);
+        int thisWeek = 0;
+        for (Store.Entry e : history) {
+            if (e.time <= 0) continue;
+            Calendar c = Calendar.getInstance();
+            c.setTimeInMillis(e.time);
+            days.add(fmt.format(c.getTime()));
+            if (c.get(Calendar.WEEK_OF_YEAR) == week && c.get(Calendar.YEAR) == year) thisWeek++;
+        }
+        int streak = 0;
+        Calendar walk = Calendar.getInstance();
+        if (!days.contains(fmt.format(walk.getTime()))) walk.add(Calendar.DAY_OF_YEAR, -1);
+        while (days.contains(fmt.format(walk.getTime()))) {
+            streak++;
+            walk.add(Calendar.DAY_OF_YEAR, -1);
+        }
+        TextView growth = findViewById(R.id.growth_stats);
+        growth.setText(getString(R.string.growth_stats, streak, thisWeek));
     }
 
     // ---- 0 = low attention, 1 = ok, 2 = strong ----

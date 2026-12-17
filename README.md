@@ -6,13 +6,15 @@ caption you draft in the app.
 
 ## What it does
 
-- Lists every video on the device (MediaStore), newest first, with duration and size
+- Lists every video on the device (all storage volumes), newest first, with
+  duration and size, and refreshes live as new videos appear
 - Composer with video preview, caption box and hashtag chips
   (#fyp, #foryou, #viral, #trending, #tiktok)
 - Sends the video + caption to TikTok through Android's share intent, so
   TikTok's own upload screen opens with the video attached
 - **Best time**: recommended peak windows, a "good time right now" indicator,
-  and a reminder notification for the next good slot
+  a reminder notification for the next good slot, plus a posting streak and
+  weekly post count
 - **Your own results**: log views per sent video (Library → tap → Log views)
   and the Best time screen ranks your posting windows by average views
 - **Import from URL**: paste a link and it is handed to

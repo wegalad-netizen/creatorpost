@@ -9,12 +9,14 @@ public class VideoItem {
     public final String name;
     public final long durationMs;
     public final long sizeBytes;
+    public final long dateModified;
 
-    public VideoItem(Uri uri, String name, long durationMs, long sizeBytes) {
+    public VideoItem(Uri uri, String name, long durationMs, long sizeBytes, long dateModified) {
         this.uri = uri;
         this.name = name;
         this.durationMs = durationMs;
         this.sizeBytes = sizeBytes;
+        this.dateModified = dateModified;
     }
 
     public String durationLabel() {

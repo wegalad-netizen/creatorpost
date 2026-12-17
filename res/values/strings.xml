@@ -28,6 +28,7 @@
     <string name="stats_empty">Log views on the videos you sent (Library → tap an entry → Log views) and your best hours will show up here.</string>
     <string name="stats_heading">Average views by posting window:</string>
     <string name="remind_next">Remind me at the next good time</string>
+    <string name="growth_stats">Posting streak: %1$d day(s)\nThis week: %2$d post(s) \u2014 aim for 5+</string>
     <string name="reminder_set">Reminder set for %s.</string>
     <string name="reminder_title">Good time to post</string>
     <string name="reminder_text">It\'s a strong window right now. Got a video ready?</string>
