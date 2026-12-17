@@ -17,10 +17,13 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
+import android.widget.Button
 import android.widget.EditText
+import android.widget.GridView
 import android.widget.ListView
 import android.widget.TextView
 import android.widget.Toast
+import java.util.Locale
 
 class MainActivity : Activity() {
 
@@ -49,10 +52,21 @@ class MainActivity : Activity() {
     private val all = mutableListOf<VideoItem>()
     private val rows = mutableListOf<Row>()
     private var titles = org.json.JSONObject()
+    private var starred = org.json.JSONObject()
     private var query = ""
     private var sortMode = 0
+    private var starredOnly = false
+    private var gridMode = false
+
     private lateinit var adapter: ArrayAdapter<Row>
-    private lateinit var emptyView: TextView
+    private lateinit var gridAdapter: ArrayAdapter<VideoItem>
+    private lateinit var listView: ListView
+    private lateinit var gridView: GridView
+    private lateinit var emptyView: View
+    private lateinit var emptyText: TextView
+    private lateinit var summary: TextView
+    private lateinit var starBtn: Button
+    private lateinit var viewBtn: Button
 
     private val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
         override fun onChange(selfChange: Boolean, uri: Uri?) {
@@ -60,12 +74,19 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun prefs() = getSharedPreferences("creatorpost", MODE_PRIVATE)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
-        val list = findViewById<ListView>(R.id.video_list)
+        listView = findViewById(R.id.video_list)
+        gridView = findViewById(R.id.video_grid)
         emptyView = findViewById(R.id.empty_view)
+        emptyText = findViewById(R.id.empty_text)
+        summary = findViewById(R.id.summary_text)
+        starBtn = findViewById(R.id.btn_star)
+        viewBtn = findViewById(R.id.btn_view)
 
         adapter = object : ArrayAdapter<Row>(this, 0, rows) {
             override fun getViewTypeCount() = 2
@@ -87,8 +108,9 @@ class MainActivity : Activity() {
                             .inflate(R.layout.item_video, parent, false)
                         val v = r.item
                         val gen = titles.optString(v.uri.toString(), "")
+                        val star = if (starred.has(v.uri.toString())) "★  " else ""
                         row.findViewById<TextView>(R.id.video_name).text =
-                            if (gen.isNotEmpty()) gen else v.name
+                            star + if (gen.isNotEmpty()) gen else v.name
                         val base = v.durationLabel() +
                             (if (v.sizeLabel().isNotEmpty()) "  \u00b7  " + v.sizeLabel() else "")
                         row.findViewById<TextView>(R.id.video_meta).text =
@@ -98,14 +120,33 @@ class MainActivity : Activity() {
                     }
                 }
         }
-        list.adapter = adapter
-        list.setOnItemClickListener { _, _, position, _ ->
+        listView.adapter = adapter
+        listView.setOnItemClickListener { _, _, position, _ ->
             val r = rows[position]
             if (r is Row.Video) openComposer(r.item)
         }
-        list.setOnItemLongClickListener { _, _, position, _ ->
+        listView.setOnItemLongClickListener { _, _, position, _ ->
             val r = rows[position]
             if (r is Row.Video) showVideoActions(r.item)
+            true
+        }
+
+        gridAdapter = object : ArrayAdapter<VideoItem>(this, 0, videos) {
+            override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
+                val row = convertView ?: LayoutInflater.from(this@MainActivity)
+                    .inflate(R.layout.item_grid, parent, false)
+                val v = getItem(position) ?: return row
+                row.findViewById<TextView>(R.id.grid_title).text =
+                    titles.optString(v.uri.toString(), "").ifEmpty { v.name }
+                row.findViewById<TextView>(R.id.grid_duration).text = v.durationLabel()
+                ThumbLoader.load(this@MainActivity, v.uri, row.findViewById(R.id.grid_thumb))
+                return row
+            }
+        }
+        gridView.adapter = gridAdapter
+        gridView.setOnItemClickListener { _, _, position, _ -> openComposer(videos[position]) }
+        gridView.setOnItemLongClickListener { _, _, position, _ ->
+            showVideoActions(videos[position])
             true
         }
 
@@ -137,7 +178,7 @@ class MainActivity : Activity() {
             startActivity(Intent(this, StatsActivity::class.java))
         }
 
-        findViewById<android.widget.EditText>(R.id.search_input)
+        findViewById<EditText>(R.id.search_input)
             .addTextChangedListener(object : android.text.TextWatcher {
                 override fun afterTextChanged(s: android.text.Editable) {
                     query = s.toString()
@@ -148,7 +189,7 @@ class MainActivity : Activity() {
                 override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
             })
 
-        val sortBtn = findViewById<android.widget.Button>(R.id.btn_sort)
+        val sortBtn = findViewById<Button>(R.id.btn_sort)
         sortBtn.setOnClickListener {
             sortMode = (sortMode + 1) % 3
             sortBtn.setText(
@@ -161,6 +202,18 @@ class MainActivity : Activity() {
             applyFilter()
         }
 
+        starBtn.setOnClickListener {
+            starredOnly = !starredOnly
+            starBtn.setTextColor(getColor(if (starredOnly) R.color.pink else R.color.text_dim))
+            applyFilter()
+        }
+
+        viewBtn.setOnClickListener {
+            gridMode = !gridMode
+            viewBtn.text = if (gridMode) "☰" else "▦"
+            applyFilter()
+        }
+
         if (hasPermission()) loadVideos() else requestPermission()
 
         Updater.check(this)
@@ -169,10 +222,12 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         titles = try {
-            org.json.JSONObject(
-                getSharedPreferences("creatorpost", MODE_PRIVATE)
-                    .getString("video_titles", "{}")
-            )
+            org.json.JSONObject(prefs().getString("video_titles", "{}"))
+        } catch (e: Exception) {
+            org.json.JSONObject()
+        }
+        starred = try {
+            org.json.JSONObject(prefs().getString("starred_videos", "{}"))
         } catch (e: Exception) {
             org.json.JSONObject()
         }
@@ -218,7 +273,7 @@ class MainActivity : Activity() {
             registerObserver()
         } else {
             Toast.makeText(this, R.string.permission_needed, Toast.LENGTH_LONG).show()
-            emptyView.setText(R.string.permission_needed)
+            emptyText.setText(R.string.permission_needed)
             emptyView.visibility = View.VISIBLE
         }
     }
@@ -264,13 +319,19 @@ class MainActivity : Activity() {
                 Toast.makeText(this, e.message ?: "", Toast.LENGTH_LONG).show()
             }
         }
+        val totalBytes = all.sumOf { it.sizeBytes }
+        summary.text = getString(
+            R.string.video_summary, all.size,
+            String.format(Locale.US, "%.1f GB", totalBytes / (1024.0 * 1024.0 * 1024.0))
+        )
         applyFilter()
     }
 
     private fun applyFilter() {
         videos.clear()
         val q = query.trim().lowercase()
-        val filtered = all.filter { q.isEmpty() || it.name.lowercase().contains(q) }
+        var filtered = all.filter { q.isEmpty() || it.name.lowercase().contains(q) }
+        if (starredOnly) filtered = filtered.filter { starred.has(it.uri.toString()) }
         videos.addAll(
             when (sortMode) {
                 1 -> filtered.sortedBy { it.dateModified }
@@ -280,15 +341,23 @@ class MainActivity : Activity() {
         )
 
         rows.clear()
-        val grouped = videos.groupBy { categoryOf(it) }
-        for (cat in CATEGORIES.keys + "Other") {
-            val vs = grouped[cat] ?: continue
-            rows.add(Row.Header(cat, vs.size))
-            vs.forEach { rows.add(Row.Video(it)) }
+        if (!gridMode) {
+            val grouped = videos.groupBy { categoryOf(it) }
+            for (cat in CATEGORIES.keys + "Other") {
+                val vs = grouped[cat] ?: continue
+                rows.add(Row.Header(cat, vs.size))
+                vs.forEach { rows.add(Row.Video(it)) }
+            }
         }
-
         adapter.notifyDataSetChanged()
+        gridAdapter.notifyDataSetChanged()
+
+        listView.visibility = if (gridMode) View.GONE else View.VISIBLE
+        gridView.visibility = if (gridMode) View.VISIBLE else View.GONE
         emptyView.visibility = if (videos.isEmpty()) View.VISIBLE else View.GONE
+        emptyText.setText(
+            if (starredOnly) R.string.no_starred else R.string.no_videos
+        )
     }
 
     private fun categoryOf(v: VideoItem): String {
@@ -309,6 +378,51 @@ class MainActivity : Activity() {
         )
     }
 
+    private fun showVideoActions(v: VideoItem) {
+        val isStar = starred.has(v.uri.toString())
+        val actions = arrayOf(
+            getString(if (isStar) R.string.unstar else R.string.star),
+            getString(R.string.set_title),
+            getString(R.string.copy_filename),
+            getString(R.string.share_video)
+        )
+        AlertDialog.Builder(this)
+            .setTitle(v.name)
+            .setItems(actions) { _, which ->
+                when (which) {
+                    0 -> toggleStar(v)
+                    1 -> setTitleDialog(v)
+                    2 -> {
+                        val cm = getSystemService(android.content.ClipboardManager::class.java)
+                        cm.setPrimaryClip(android.content.ClipData.newPlainText("file", v.name))
+                        Toast.makeText(this, R.string.copied_generic, Toast.LENGTH_SHORT).show()
+                    }
+                    else -> shareVideo(v)
+                }
+            }
+            .show()
+    }
+
+    private fun toggleStar(v: VideoItem) {
+        try {
+            val key = v.uri.toString()
+            if (starred.has(key)) starred.remove(key) else starred.put(key, true)
+            prefs().edit().putString("starred_videos", starred.toString()).apply()
+            applyFilter()
+        } catch (e: Exception) {
+        }
+    }
+
+    private fun shareVideo(v: VideoItem) {
+        val send = Intent(Intent.ACTION_SEND).apply {
+            type = "video/*"
+            putExtra(Intent.EXTRA_STREAM, v.uri)
+            clipData = android.content.ClipData.newRawUri(null, v.uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        startActivity(Intent.createChooser(send, getString(R.string.share_video)))
+    }
+
     private fun titleAllVideos() {
         Thread {
             val snapshot = all.toList()
@@ -324,8 +438,7 @@ class MainActivity : Activity() {
                 } catch (e: Exception) {
                 }
             }
-            getSharedPreferences("creatorpost", MODE_PRIVATE).edit()
-                .putString("video_titles", map.toString()).apply()
+            prefs().edit().putString("video_titles", map.toString()).apply()
             runOnUiThread {
                 titles = map
                 applyFilter()
@@ -338,8 +451,7 @@ class MainActivity : Activity() {
 
     private fun clearAllTitles() {
         titles = org.json.JSONObject()
-        getSharedPreferences("creatorpost", MODE_PRIVATE).edit()
-            .putString("video_titles", titles.toString()).apply()
+        prefs().edit().putString("video_titles", titles.toString()).apply()
         applyFilter()
     }
 
@@ -386,22 +498,6 @@ class MainActivity : Activity() {
         Toast.makeText(this, R.string.downloading_started, Toast.LENGTH_SHORT).show()
     }
 
-    private fun showVideoActions(v: VideoItem) {
-        val actions = arrayOf(getString(R.string.set_title), getString(R.string.copy_filename))
-        AlertDialog.Builder(this)
-            .setTitle(v.name)
-            .setItems(actions) { _, which ->
-                if (which == 0) {
-                    setTitleDialog(v)
-                } else {
-                    val cm = getSystemService(android.content.ClipboardManager::class.java)
-                    cm.setPrimaryClip(android.content.ClipData.newPlainText("file", v.name))
-                    Toast.makeText(this, R.string.copied_generic, Toast.LENGTH_SHORT).show()
-                }
-            }
-            .show()
-    }
-
     private fun setTitleDialog(v: VideoItem) {
         val input = EditText(this)
         input.setHint(R.string.title_hint)
@@ -418,8 +514,7 @@ class MainActivity : Activity() {
                     titles.put(v.uri.toString(), t)
                 } catch (e: Exception) {
                 }
-                getSharedPreferences("creatorpost", MODE_PRIVATE).edit()
-                    .putString("video_titles", titles.toString()).apply()
+                prefs().edit().putString("video_titles", titles.toString()).apply()
                 applyFilter()
             }
             .setNegativeButton(android.R.string.cancel, null)

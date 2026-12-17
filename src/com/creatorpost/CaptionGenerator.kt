@@ -26,7 +26,7 @@ object CaptionGenerator {
         "%s \uD83D\uDC40"
     )
 
-    fun caption(videoName: String, extraText: String? = null, durationMs: Long = 0): String {
+    fun caption(videoName: String, extraText: String? = null, durationMs: Long = 0, seed: Int = 0): String {
         val words = words(listOfNotNull(videoName, extraText).joinToString(" "))
         val base = if (words.isEmpty()) {
             "New video"
@@ -34,7 +34,7 @@ object CaptionGenerator {
             words.joinToString(" ") { it.replaceFirstChar { c -> c.uppercase() } }
         }
         val emoji = words.firstNotNullOfOrNull { EMOJI[it] } ?: durationEmoji(durationMs)
-        val hook = HOOKS[Math.floorMod(videoName.hashCode(), HOOKS.size)]
+        val hook = HOOKS[Math.floorMod(videoName.hashCode() + seed, HOOKS.size)]
         val text = if (hook == "%s") base else hook.format(base)
         return "$text $emoji"
     }

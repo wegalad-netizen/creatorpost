@@ -7,6 +7,16 @@
     <string name="composer_title">New upload</string>
     <string name="caption_hint">Caption</string>
     <string name="title_hint">Title (short)</string>
+    <string name="label_title">Title</string>
+    <string name="label_caption">Caption</string>
+    <string name="label_hashtags">Hashtags</string>
+    <string name="star">★ Star</string>
+    <string name="unstar">Unstar</string>
+    <string name="share_video">Share video</string>
+    <string name="no_starred">No starred videos yet. Long-press a video to star it.</string>
+    <string name="video_summary">%1$d videos · %2$s</string>
+    <string name="account_section">Your account</string>
+    <string name="my_tiktok">Your TikTok</string>
     <string name="tags_hint">Hashtags (e.g. #fyp #viral)</string>
     <string name="auto_caption">✨ Auto caption &amp; hashtags</string>
     <string name="ai_key">🔑 AI key</string>

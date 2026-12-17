@@ -50,24 +50,42 @@
                 android:layout_height="220dp"
                 android:background="@color/surface" />
 
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="@string/label_title"
+                android:textAllCaps="true"
+                android:textColor="@color/text_dim"
+                android:textSize="11sp" />
+
             <EditText
                 android:id="@+id/title_input"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:background="@drawable/bg_input"
+                android:layout_marginTop="4dp"
+                android:background="@drawable/bg_input_selector"
                 android:hint="@string/title_hint"
                 android:inputType="textCapSentences"
                 android:padding="12dp"
                 android:textColor="@color/text"
                 android:textColorHint="@color/text_dim" />
 
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:text="@string/label_caption"
+                android:textAllCaps="true"
+                android:textColor="@color/text_dim"
+                android:textSize="11sp" />
+
             <EditText
                 android:id="@+id/caption_input"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:background="@drawable/bg_input"
+                android:layout_marginTop="4dp"
+                android:background="@drawable/bg_input_selector"
                 android:hint="@string/caption_hint"
                 android:inputType="textCapSentences|textMultiLine"
                 android:maxLines="4"
@@ -76,22 +94,51 @@
                 android:textColor="@color/text"
                 android:textColorHint="@color/text_dim" />
 
-            <TextView
-                android:id="@+id/caption_counter"
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="end"
-                android:paddingTop="2dp"
-                android:paddingEnd="4dp"
+                android:layout_marginTop="2dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/btn_dice"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_pill"
+                    android:minHeight="0dp"
+                    android:minWidth="0dp"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp"
+                    android:text="🎲"
+                    android:textSize="12sp" />
+
+                <TextView
+                    android:id="@+id/caption_counter"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:gravity="end"
+                    android:paddingEnd="4dp"
+                    android:textColor="@color/text_dim"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:text="@string/label_hashtags"
+                android:textAllCaps="true"
                 android:textColor="@color/text_dim"
-                android:textSize="12sp" />
+                android:textSize="11sp" />
 
             <EditText
                 android:id="@+id/tags_input"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:background="@drawable/bg_input"
+                android:layout_marginTop="4dp"
+                android:background="@drawable/bg_input_selector"
                 android:hint="@string/tags_hint"
                 android:inputType="textMultiLine"
                 android:padding="12dp"

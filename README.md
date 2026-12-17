@@ -5,11 +5,11 @@ TikTok with a caption you draft first.
 
 ## What it does
 
-- Lists every video on the device (all storage volumes), newest first, with
-  thumbnails, duration and size; searchable, sortable, and refreshed live as
-  videos appear
-- Composer with video preview, caption box (with 2200-char counter), quick
-  hashtag chips and caption memory between uploads
+- Lists every video on the device (all storage volumes) with thumbnails,
+  duration and size; list or grid view, search, sorting, starred favorites
+  and a live count/storage summary that refreshes as videos appear
+- Composer with video preview, title + caption + hashtag fields (character
+  counter), caption memory, a 🎲 variant button and quick hashtag chips
 - **Auto caption**: with a Gemini key it watches the video and writes the
   caption + hashtags; without one it falls back to an offline caption built
   from the video's metadata

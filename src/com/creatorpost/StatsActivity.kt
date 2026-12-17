@@ -96,7 +96,10 @@ class StatsActivity : Activity() {
         videosView = findViewById(R.id.videos_text)
         avatarView.clipToOutline = true
 
-        handleInput.setText(prefs().getString(KEY_HANDLE, ""))
+        handleInput.setText(
+            prefs().getString(KEY_HANDLE, null)
+                ?: prefs().getString("my_tiktok_handle", "")
+        )
         lookupBtn.setOnClickListener { ensureKeyThenLookup() }
 
         findViewById<View>(R.id.btn_copy_stats).setOnClickListener {

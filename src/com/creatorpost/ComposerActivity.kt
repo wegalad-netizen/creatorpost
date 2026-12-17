@@ -86,6 +86,12 @@ class ComposerActivity : Activity() {
         })
         updateCounter()
 
+        var diceSeed = 0
+        findViewById<View>(R.id.btn_dice).setOnClickListener {
+            diceSeed++
+            offlineFill(diceSeed)
+        }
+
         // remember the last title/caption so the next upload starts where you left off
         prefs().getString("last_title", null)?.let { titleInput.setText(it) }
         prefs().getString("last_caption", null)?.let { caption.setText(it) }
@@ -142,11 +148,11 @@ class ComposerActivity : Activity() {
         }
     }
 
-    private fun offlineFill() {
+    private fun offlineFill(seed: Int = 0) {
         val name = videoName ?: ""
         val embedded = readMetadata()
         titleInput.setText(CaptionGenerator.title(name, embedded))
-        caption.setText(CaptionGenerator.caption(name, embedded, videoDuration))
+        caption.setText(CaptionGenerator.caption(name, embedded, videoDuration, seed))
         tags.setText(CaptionGenerator.hashtags(name, embedded))
         saveCurrentTitle()
     }

@@ -20,6 +20,7 @@ class SettingsActivity : Activity() {
 
     private lateinit var geminiStatus: TextView
     private lateinit var eulerStatus: TextView
+    private lateinit var tiktokStatus: TextView
 
     private fun prefs() = getSharedPreferences(PREFS, MODE_PRIVATE)
 
@@ -29,6 +30,7 @@ class SettingsActivity : Activity() {
 
         geminiStatus = findViewById(R.id.gemini_status)
         eulerStatus = findViewById(R.id.euler_status)
+        tiktokStatus = findViewById(R.id.tiktok_status)
 
         findViewById<View>(R.id.btn_back).setOnClickListener { finish() }
         findViewById<View>(R.id.btn_set_gemini).setOnClickListener {
@@ -43,6 +45,11 @@ class SettingsActivity : Activity() {
         }
         findViewById<View>(R.id.btn_clear_euler).setOnClickListener {
             prefs().edit().remove(KEY_EULER).apply()
+            refresh()
+        }
+        findViewById<View>(R.id.btn_set_tiktok).setOnClickListener { setTikTokHandle() }
+        findViewById<View>(R.id.btn_clear_tiktok).setOnClickListener {
+            prefs().edit().remove("my_tiktok_handle").apply()
             refresh()
         }
         findViewById<View>(R.id.btn_check_update).setOnClickListener {
@@ -79,6 +86,29 @@ class SettingsActivity : Activity() {
             if (prefs().getString(KEY_EULER, null) != null)
                 R.string.key_saved else R.string.key_not_set
         )
+        val handle = prefs().getString("my_tiktok_handle", null)
+        tiktokStatus.text = if (handle.isNullOrEmpty()) getString(R.string.key_not_set) else "@$handle"
+    }
+
+    private fun setTikTokHandle() {
+        val input = EditText(this)
+        input.hint = "@handle"
+        input.setText(prefs().getString("my_tiktok_handle", ""))
+        val pad = (16 * resources.displayMetrics.density).toInt()
+        input.setPadding(pad, pad / 2, pad, 0)
+
+        AlertDialog.Builder(this)
+            .setTitle(R.string.my_tiktok)
+            .setView(input)
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                val h = input.text.toString().trim().trimStart('@')
+                if (h.isNotEmpty()) {
+                    prefs().edit().putString("my_tiktok_handle", h).apply()
+                    refresh()
+                }
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
     }
 
     private fun editKey(key: String, hintText: String) {
