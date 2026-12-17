@@ -6,6 +6,7 @@
     <string name="permission_needed">Video access permission is needed to list your videos.</string>
     <string name="composer_title">New upload</string>
     <string name="caption_hint">Caption</string>
+    <string name="title_hint">Title (short)</string>
     <string name="tags_hint">Hashtags (e.g. #fyp #viral)</string>
     <string name="auto_caption">✨ Auto caption &amp; hashtags</string>
     <string name="ai_key">🔑 AI key</string>
@@ -43,6 +44,10 @@
     <string name="stats_key_invalid">API key invalid: re-enter it by tapping Look up.</string>
     <string name="stats_rate_limited">Rate limit reached. Try again later.</string>
     <string name="stats_error">Error %1$d: %2$s</string>
+    <string name="following">Following</string>
+    <string name="followers">Followers</string>
+    <string name="likes">Likes</string>
+    <string name="copied_generic">Copied to clipboard.</string>
 
     <string name="update_title">Update %s available</string>
     <string name="update_message">A newer version is on GitHub (%s). Download and install it now?</string>

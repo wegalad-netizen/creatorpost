@@ -30,12 +30,12 @@ object GeminiCaptions {
     const val KEY_GEMINI = "gemini_api_key"
 
     private const val PROMPT =
-        "You are a TikTok caption writer. Watch this video and write ONE short catchy " +
-            "caption (max 100 characters) with 1-2 fitting emoji, then a second line with " +
-            "3-5 relevant hashtags. Reply with the caption line and the hashtag line only, " +
-            "no explanations."
+        "You are a TikTok caption writer. Watch this video and reply with exactly three lines: " +
+            "line 1 = a short title for the video (max 5 words, no hashtags, no emoji), " +
+            "line 2 = ONE catchy caption (max 100 characters) with 1-2 fitting emoji, " +
+            "line 3 = 3-5 relevant hashtags. No explanations."
 
-    data class Result(val caption: String, val tags: String)
+    data class Result(val title: String, val caption: String, val tags: String)
 
     class ApiException(val code: Int, message: String) : Exception(message)
 
@@ -179,10 +179,12 @@ object GeminiCaptions {
 
     private fun parse(text: String): Result {
         val tagRegex = Regex("#[\\p{L}\\p{N}_]+")
-        val lines = text.trim().lines().filter { it.isNotBlank() }
-        val captionLine = lines.firstOrNull().orEmpty()
+        val lines = text.trim().lines().map { it.trim() }.filter { it.isNotEmpty() }
+        val first = lines.firstOrNull().orEmpty()
+        val title = if (lines.size >= 3 && !tagRegex.containsMatchIn(first) && first.length <= 40) first else ""
+        val captionLine = if (title.isNotEmpty()) lines[1] else first
         val tags = tagRegex.findAll(text).map { it.value }.distinct().joinToString(" ")
         val caption = captionLine.replace(tagRegex, "").trim().trimEnd(',', ';', '-').trim()
-        return Result(caption.ifEmpty { text.take(100).trim() }, tags)
+        return Result(title.trim(), caption.ifEmpty { text.take(100).trim() }, tags)
     }
 }

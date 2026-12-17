@@ -28,6 +28,7 @@ class MainActivity : Activity() {
 
     private val videos = mutableListOf<VideoItem>()
     private val all = mutableListOf<VideoItem>()
+    private var titles = org.json.JSONObject()
     private var query = ""
     private var sortMode = 0
     private lateinit var adapter: ArrayAdapter<VideoItem>
@@ -52,12 +53,15 @@ class MainActivity : Activity() {
                     ?: LayoutInflater.from(this@MainActivity)
                         .inflate(R.layout.item_video, parent, false)
                 val v = getItem(position)
-                row.findViewById<TextView>(R.id.video_name).text = v?.name
-                val meta = if (v != null) {
+                val gen = if (v != null) titles.optString(v.uri.toString(), "") else ""
+                row.findViewById<TextView>(R.id.video_name).text =
+                    if (gen.isNotEmpty()) gen else v?.name
+                val base = if (v != null) {
                     v.durationLabel() +
                         (if (v.sizeLabel().isNotEmpty()) "  \u00b7  " + v.sizeLabel() else "")
                 } else ""
-                row.findViewById<TextView>(R.id.video_meta).text = meta
+                row.findViewById<TextView>(R.id.video_meta).text =
+                    if (gen.isNotEmpty() && v != null) v.name + "  \u00b7  " + base else base
                 if (v != null) ThumbLoader.load(this@MainActivity, v.uri, row.findViewById(R.id.thumb))
                 return row
             }
@@ -100,6 +104,14 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        titles = try {
+            org.json.JSONObject(
+                getSharedPreferences("creatorpost", MODE_PRIVATE)
+                    .getString("video_titles", "{}")
+            )
+        } catch (e: Exception) {
+            org.json.JSONObject()
+        }
         if (hasPermission()) {
             loadVideos()
             registerObserver()

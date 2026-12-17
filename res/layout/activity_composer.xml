@@ -51,6 +51,18 @@
                 android:background="@color/surface" />
 
             <EditText
+                android:id="@+id/title_input"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_input"
+                android:hint="@string/title_hint"
+                android:inputType="textCapSentences"
+                android:padding="12dp"
+                android:textColor="@color/text"
+                android:textColorHint="@color/text_dim" />
+
+            <EditText
                 android:id="@+id/caption_input"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

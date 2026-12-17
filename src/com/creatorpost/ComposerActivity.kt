@@ -19,6 +19,7 @@ class ComposerActivity : Activity() {
         private val QUICK_TAGS = arrayOf("#fyp", "#foryou", "#viral", "#trending", "#tiktok")
     }
 
+    private lateinit var titleInput: EditText
     private lateinit var caption: EditText
     private lateinit var tags: EditText
     private lateinit var btnAuto: Button
@@ -33,6 +34,7 @@ class ComposerActivity : Activity() {
         videoUri = intent.getStringExtra("uri")
         videoName = intent.getStringExtra("name")
         videoDuration = intent.getLongExtra("duration", 0)
+        titleInput = findViewById(R.id.title_input)
         caption = findViewById(R.id.caption_input)
         tags = findViewById(R.id.tags_input)
 
@@ -83,7 +85,8 @@ class ComposerActivity : Activity() {
         })
         updateCounter()
 
-        // remember the last caption so the next upload starts where you left off
+        // remember the last title/caption so the next upload starts where you left off
+        prefs().getString("last_title", null)?.let { titleInput.setText(it) }
         prefs().getString("last_caption", null)?.let { caption.setText(it) }
         prefs().getString("last_tags", null)?.let { tags.setText(it) }
     }
@@ -108,8 +111,12 @@ class ComposerActivity : Activity() {
             btnAuto.isEnabled = true
             btnAuto.text = old
             if (result != null) {
+                titleInput.setText(
+                    result.title.ifEmpty { CaptionGenerator.title(videoName ?: "") }
+                )
                 caption.setText(result.caption)
                 tags.setText(result.tags)
+                saveCurrentTitle()
             } else {
                 Toast.makeText(this, getString(R.string.ai_failed, error ?: ""), Toast.LENGTH_LONG).show()
                 offlineFill()
@@ -120,8 +127,25 @@ class ComposerActivity : Activity() {
     private fun offlineFill() {
         val name = videoName ?: ""
         val embedded = readMetadata()
+        titleInput.setText(CaptionGenerator.title(name, embedded))
         caption.setText(CaptionGenerator.caption(name, embedded, videoDuration))
         tags.setText(CaptionGenerator.hashtags(name, embedded))
+        saveCurrentTitle()
+    }
+
+    /** Remembers the title for this video so the list can show it later. */
+    private fun saveCurrentTitle() {
+        val uriStr = videoUri ?: return
+        val t = titleInput.text.toString().trim()
+        if (t.isEmpty()) return
+        val p = prefs()
+        val map = try {
+            org.json.JSONObject(p.getString("video_titles", "{}"))
+        } catch (e: Exception) {
+            org.json.JSONObject()
+        }
+        map.put(uriStr, t)
+        p.edit().putString("video_titles", map.toString()).apply()
     }
 
     private fun askGeminiKey(after: (String) -> Unit) {
@@ -172,13 +196,10 @@ class ComposerActivity : Activity() {
     }
 
     private fun fullText(): String {
+        val ti = titleInput.text.toString().trim()
         val c = caption.text.toString().trim()
         val t = tags.text.toString().trim()
-        return when {
-            c.isEmpty() -> t
-            t.isEmpty() -> c
-            else -> "$c\n$t"
-        }
+        return listOf(ti, c, t).filter { it.isNotEmpty() }.joinToString("\n")
     }
 
     private fun sendToTikTok() {
@@ -187,9 +208,11 @@ class ComposerActivity : Activity() {
         val text = fullText()
 
         prefs().edit()
+            .putString("last_title", titleInput.text.toString().trim())
             .putString("last_caption", caption.text.toString().trim())
             .putString("last_tags", tags.text.toString().trim())
             .apply()
+        saveCurrentTitle()
 
         // TikTok's share screen imports the video but ignores captions sent by
         // other apps, so put the caption on the clipboard ready to paste.

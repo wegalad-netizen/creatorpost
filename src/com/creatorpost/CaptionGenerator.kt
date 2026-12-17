@@ -39,6 +39,12 @@ object CaptionGenerator {
         return "$text $emoji"
     }
 
+    fun title(videoName: String, extraText: String? = null): String {
+        val words = words(listOfNotNull(videoName, extraText).joinToString(" "))
+        if (words.isEmpty()) return "New video"
+        return words.take(4).joinToString(" ") { it.replaceFirstChar { c -> c.uppercase() } }
+    }
+
     fun hashtags(videoName: String, extraText: String? = null): String {
         val tags = LinkedHashSet<String>()
         for (w in words(listOfNotNull(videoName, extraText).joinToString(" "))) {
