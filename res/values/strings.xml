@@ -8,9 +8,16 @@
     <string name="caption_hint">Caption</string>
     <string name="tags_hint">Hashtags (e.g. #fyp #viral)</string>
     <string name="auto_caption">✨ Auto caption &amp; hashtags</string>
+    <string name="ai_key">🔑 AI key</string>
+    <string name="generating">Generating with Gemini…</string>
+    <string name="ai_failed">AI caption failed (%s) — used the offline caption.</string>
+    <string name="gemini_key_title">Gemini API key</string>
+    <string name="gemini_key_note">Paste a Gemini API key (from aistudio.google.com). It is stored only on this phone and used to watch the video and write the caption.</string>
+    <string name="offline_caption">Offline instead</string>
     <string name="send_to_tiktok">Upload to TikTok</string>
     <string name="send_title">Upload to TikTok</string>
     <string name="no_tiktok">No app available to receive the video.</string>
+    <string name="caption_copied">Caption copied — paste it in TikTok's caption box.</string>
 
     <string name="stats">📊 Stats</string>
     <string name="account_stats">Account stats</string>

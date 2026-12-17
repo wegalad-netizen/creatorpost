@@ -21,6 +21,7 @@ class ComposerActivity : Activity() {
 
     private lateinit var caption: EditText
     private lateinit var tags: EditText
+    private lateinit var btnAuto: Button
     private var videoUri: String? = null
     private var videoName: String? = null
     private var videoDuration: Long = 0
@@ -62,14 +63,69 @@ class ComposerActivity : Activity() {
         }
 
         findViewById<View>(R.id.btn_auto).setOnClickListener { autoFill() }
+        btnAuto = findViewById(R.id.btn_auto)
+        findViewById<View>(R.id.btn_ai_key).setOnClickListener { askGeminiKey { runAi(it) } }
         findViewById<View>(R.id.btn_send).setOnClickListener { sendToTikTok() }
     }
 
+    private fun prefs() = getSharedPreferences(GeminiCaptions.PREFS, MODE_PRIVATE)
+
     private fun autoFill() {
+        val key = prefs().getString(GeminiCaptions.KEY_GEMINI, null)
+        if (key == null) {
+            askGeminiKey { runAi(it) }
+        } else {
+            runAi(key)
+        }
+    }
+
+    private fun runAi(key: String) {
+        val uriStr = videoUri ?: return
+        btnAuto.isEnabled = false
+        val old = btnAuto.text
+        btnAuto.setText(R.string.generating)
+        GeminiCaptions.generate(this, Uri.parse(uriStr), key) { result, error ->
+            btnAuto.isEnabled = true
+            btnAuto.text = old
+            if (result != null) {
+                caption.setText(result.caption)
+                tags.setText(result.tags)
+            } else {
+                Toast.makeText(this, getString(R.string.ai_failed, error ?: ""), Toast.LENGTH_LONG).show()
+                offlineFill()
+            }
+        }
+    }
+
+    private fun offlineFill() {
         val name = videoName ?: ""
         val embedded = readMetadata()
         caption.setText(CaptionGenerator.caption(name, embedded, videoDuration))
         tags.setText(CaptionGenerator.hashtags(name, embedded))
+    }
+
+    private fun askGeminiKey(after: (String) -> Unit) {
+        val input = EditText(this)
+        input.hint = "AIza…"
+        input.inputType = android.text.InputType.TYPE_CLASS_TEXT or
+            android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+        val pad = (16 * resources.displayMetrics.density).toInt()
+        input.setPadding(pad, pad / 2, pad, 0)
+
+        android.app.AlertDialog.Builder(this)
+            .setTitle(R.string.gemini_key_title)
+            .setMessage(R.string.gemini_key_note)
+            .setView(input)
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                val k = input.text.toString().trim()
+                if (k.isNotEmpty()) {
+                    prefs().edit().putString(GeminiCaptions.KEY_GEMINI, k).apply()
+                    after(k)
+                }
+            }
+            .setNeutralButton(R.string.offline_caption) { _, _ -> offlineFill() }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
     }
 
     /** Reads the video's own metadata (title/artist tags) if it has any. */
@@ -108,12 +164,22 @@ class ComposerActivity : Activity() {
     private fun sendToTikTok() {
         val uriStr = videoUri ?: return
         val uri = Uri.parse(uriStr)
+        val text = fullText()
+
+        // TikTok's share screen imports the video but ignores captions sent by
+        // other apps, so put the caption on the clipboard ready to paste.
+        if (text.isNotEmpty()) {
+            val cm = getSystemService(android.content.ClipboardManager::class.java)
+            cm.setPrimaryClip(ClipData.newPlainText("caption", text))
+        }
 
         val send = Intent(Intent.ACTION_SEND).apply {
             type = "video/*"
             putExtra(Intent.EXTRA_STREAM, uri)
-            putExtra(Intent.EXTRA_TEXT, fullText())
-            clipData = ClipData.newRawUri(null, uri)
+            if (text.isNotEmpty()) putExtra(Intent.EXTRA_TEXT, text)
+            clipData = ClipData.newUri(contentResolver, "video", uri).apply {
+                if (text.isNotEmpty()) addItem(ClipData.Item(text))
+            }
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
 
@@ -125,6 +191,9 @@ class ComposerActivity : Activity() {
 
         try {
             startActivity(Intent.createChooser(target, getString(R.string.send_title)))
+            if (text.isNotEmpty()) {
+                Toast.makeText(this, R.string.caption_copied, Toast.LENGTH_LONG).show()
+            }
         } catch (ex: Exception) {
             Toast.makeText(this, R.string.no_tiktok, Toast.LENGTH_LONG).show()
         }

@@ -89,17 +89,40 @@
                     android:orientation="horizontal" />
             </HorizontalScrollView>
 
-            <Button
-                android:id="@+id/btn_auto"
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:background="@drawable/bg_pill"
-                android:minHeight="0dp"
-                android:text="@string/auto_caption"
-                android:textAllCaps="false"
-                android:textColor="@color/cyan"
-                android:textSize="14sp" />
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/btn_auto"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_pill"
+                    android:minHeight="0dp"
+                    android:text="@string/auto_caption"
+                    android:textAllCaps="false"
+                    android:textColor="@color/cyan"
+                    android:textSize="14sp" />
+
+                <Button
+                    android:id="@+id/btn_ai_key"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:background="@drawable/bg_pill"
+                    android:minHeight="0dp"
+                    android:minWidth="0dp"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
+                    android:text="@string/ai_key"
+                    android:textAllCaps="false"
+                    android:textColor="@color/text_dim"
+                    android:textSize="14sp" />
+            </LinearLayout>
 
             <Button
                 android:id="@+id/btn_send"
